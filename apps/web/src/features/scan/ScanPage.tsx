@@ -7,13 +7,14 @@ import { api } from '../../lib/api-client';
 import { ApiError, toApiError, userMessage } from '../../lib/errors';
 import '../../styles/issue.css';
 import '../../styles/scan.css';
+import { isNative } from '../../native/platform';
 import { IssueNotFound } from '../issue/IssueNotFound';
 import { decodeFile } from './decode';
 import { scanTarget } from './target';
 import { useCamera, type CameraProblem } from './useCamera';
 
 const REFUSED: Record<CameraProblem, { title: string; help: string }> = {
-  denied: { title: 'Camera access is blocked.', help: 'Open the site settings from the icon beside the web address, allow the camera, then try again.' },
+  denied: { title: 'Camera access is blocked.', help: isNative ? 'Open this app in your phone’s settings, allow the camera, then try again.' : 'Open the site settings from the icon beside the web address, allow the camera, then try again.' },
   'in-use': { title: 'Another app is using the camera.', help: 'Close it, then try again.' },
   insecure: { title: 'The camera needs a secure address.', help: 'Open this site with https at the start of its address.' },
   unavailable: { title: 'No camera was found on this device.', help: 'Open the tag in one of the other ways on this page.' },
@@ -88,7 +89,7 @@ export function ScanPage() {
               <button type="button" className="primary" onClick={() => void camera.start()} disabled={starting || busy === 'camera'}>
                 <Camera size={20} />{busy === 'camera' ? 'Opening the tag…' : starting ? 'Starting the camera…' : refused ? 'Try the camera again' : 'Scan with camera'}
               </button>
-              {!refused && <p className="hint">Your browser asks before it turns the camera on. Nothing is recorded.</p>}
+              {!refused && <p className="hint">Your {isNative ? 'phone' : 'browser'} asks before it turns the camera on. Nothing is recorded.</p>}
             </div>
           )}
         </div>

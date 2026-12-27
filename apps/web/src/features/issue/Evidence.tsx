@@ -1,7 +1,9 @@
 import { isVideoType, type EvidenceItem } from '@complaints/shared';
-import { ChevronsLeftRight } from 'lucide-react';
-import { useState, type CSSProperties } from 'react';
+import { ChevronsLeftRight, X } from 'lucide-react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { apiBaseUrl } from '../../lib/api-client';
+import { ApiImage, ApiVideo, fileOf } from '../../native/media';
+import { isNative } from '../../native/platform';
 
 const href = (url: string) => new URL(url, apiBaseUrl).href;
 const PHASE_LABEL = { BEFORE: 'Before', OBSERVATION: 'Added later', AFTER: 'After' } as const;
@@ -12,8 +14,8 @@ function CompareSlider({ before, after }: { before: EvidenceItem; after: Evidenc
   const ratio = before.width && before.height ? before.width / before.height : 4 / 3;
   return (
     <figure className="compare" style={{ '--split': `${split}%`, '--ratio': ratio } as CSSProperties}>
-      <img src={href(after.url)} alt="After the fix" />
-      <img src={href(before.url)} alt="Before, as reported" className="compare-before" />
+      <ApiImage path={after.url} alt="After the fix" />
+      <ApiImage path={before.url} alt="Before, as reported" className="compare-before" />
       <span className="compare-tag" data-side="before">Before</span>
       <span className="compare-tag" data-side="after">After</span>
       <span className="compare-handle" aria-hidden="true"><ChevronsLeftRight size={22} /></span>
@@ -25,17 +27,48 @@ function CompareSlider({ before, after }: { before: EvidenceItem; after: Evidenc
   );
 }
 
+const BARE: CSSProperties = { display: 'block', width: '100%', padding: 0, border: 0, borderRadius: 0, background: 'none', outlineOffset: -3 };
+const FULL_SCREEN: CSSProperties = { width: '100%', maxWidth: 'none', height: '100%', maxHeight: 'none', margin: 0, padding: 0, border: 0, background: 'var(--photo-ground)' };
+const CLOSE: CSSProperties = { position: 'fixed', top: 'calc(var(--space-2) + env(safe-area-inset-top))', right: 'calc(var(--space-2) + env(safe-area-inset-right))' };
+
+/** The app has no second tab, so the picture already on the page fills the screen instead. */
+function PressToEnlarge({ label, children }: { label: string; children: ReactNode }) {
+  const [src, setSrc] = useState<string | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (src) dialog.current?.showModal();
+  }, [src]);
+  return (
+    <>
+      <button type="button" style={BARE} aria-label={`Open the ${label.toLowerCase()} full size`} aria-haspopup="dialog"
+        onClick={(e) => {
+          const shown = e.currentTarget.querySelector('img')?.src;
+          if (shown?.startsWith('blob:')) setSrc(shown); // nothing to enlarge until it has loaded
+        }}>
+        {children}
+      </button>
+      {src && (
+        <dialog ref={dialog} style={FULL_SCREEN} aria-label={label} onClose={() => setSrc(null)}>
+          <img src={src} alt={label} style={{ width: '100%', height: '100%', maxHeight: 'none', objectFit: 'contain' }} />
+          <button type="button" className="icon" style={CLOSE} aria-label="Close" onClick={() => dialog.current?.close()}><X size={20} /></button>
+        </dialog>
+      )}
+    </>
+  );
+}
+
 function Media({ item }: { item: EvidenceItem }) {
   const label = `${PHASE_LABEL[item.phase]} evidence`;
+  const image = <ApiImage path={item.url} alt={label} loading="lazy" width={item.width ?? undefined} height={item.height ?? undefined} />;
   return (
     <figure className="print" data-phase={item.phase}>
       {isVideoType(item.mediaType) ? (
         // preload=metadata keeps phones from pulling the whole clip; playback uses byte ranges.
-        <video src={href(item.url)} controls playsInline preload="metadata" aria-label={label} />
-      ) : (
+        <ApiVideo path={item.url} controls playsInline preload="metadata" aria-label={label} />
+      ) : isNative ? <PressToEnlarge label={label}>{image}</PressToEnlarge> : (
         // The frame caps tall photos, so the full picture is one press away.
         <a href={href(item.url)} target="_blank" rel="noreferrer" aria-label={`Open the ${label.toLowerCase()} full size`}>
-          <img src={href(item.url)} alt={label} loading="lazy" width={item.width ?? undefined} height={item.height ?? undefined} />
+          {image}
         </a>
       )}
       <figcaption>{PHASE_LABEL[item.phase]}</figcaption>
@@ -66,7 +99,7 @@ export function EvidencePanel({ evidence, hidden = false }: { evidence: Evidence
       {compared && <div className="compare-ground"><CompareSlider before={before} after={after} /></div>}
       {compared && <p className="hint">Slide across the picture to compare before and after.</p>}
       {lead && <Media item={lead} />}
-      {others.length > 0 && <div className="prints-row">{others.map((e) => <Media key={e.url} item={e} />)}</div>}
+      {others.length > 0 && <div className="prints-row">{others.map((e) => <Media key={fileOf(e.url)} item={e} />)}</div>}
     </section>
   );
 }

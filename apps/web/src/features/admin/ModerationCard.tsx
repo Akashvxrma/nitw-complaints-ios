@@ -4,9 +4,9 @@ import { Link } from '@tanstack/react-router';
 import { ChevronDown, Eye, EyeOff, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import { STATUS_WORDS } from '../../components/status-words';
-import { apiBaseUrl } from '../../lib/api-client';
 import { userMessage } from '../../lib/errors';
 import { toast } from '../../lib/toast';
+import { ApiImage, ApiVideo, fileOf } from '../../native/media';
 import { InlineConfirm } from './InlineConfirm';
 import { useModerate } from './queries';
 import { ARCHIVE_WORDS, FLAG_WORDS } from './rules';
@@ -57,8 +57,8 @@ export function ModerationCard({ item, leaving }: { item: ModerationItem; leavin
         <div className="admin-media">
           {item.evidence.map((e) =>
             isVideoType(e.mediaType)
-              ? <video key={e.url} src={new URL(e.url, apiBaseUrl).href} controls preload="metadata" />
-              : <img key={e.url} src={new URL(e.url, apiBaseUrl).href} alt={`${e.phase} evidence`} />,
+              ? <ApiVideo key={fileOf(e.url)} path={e.url} controls preload="metadata" />
+              : <ApiImage key={fileOf(e.url)} path={e.url} alt={`${e.phase} evidence`} />,
           )}
         </div>
       )}

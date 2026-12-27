@@ -1,12 +1,18 @@
 import { TriangleAlert } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { isNative } from '../../native/platform';
 import { signInWithGoogle } from './api';
-import { GOOGLE_CLIENT_ID, GOOGLE_SRC, loadScript, TURNSTILE_SITE_KEY, TURNSTILE_SRC } from './scripts';
+import { NativeGoogleSignIn } from './NativeGoogleSignIn';
+import { DEV_SIGN_IN, GOOGLE_CLIENT_ID, GOOGLE_SRC, loadScript, TURNSTILE_SITE_KEY, TURNSTILE_SRC } from './scripts';
 
 type Props = { onSignedIn: () => void; onError: (message: string) => void };
 
+export function GoogleSignIn(props: Props) {
+  return isNative ? <NativeGoogleSignIn {...props} /> : <WebGoogleSignIn {...props} />;
+}
+
 /** Google Identity Services button, gated by a Turnstile token when a site key is configured. */
-export function GoogleSignIn({ onSignedIn, onError }: Props) {
+function WebGoogleSignIn({ onSignedIn, onError }: Props) {
   const buttonRef = useRef<HTMLDivElement>(null);
   const challengeRef = useRef<HTMLDivElement>(null);
   const turnstileToken = useRef<string | undefined>(undefined);
@@ -55,7 +61,7 @@ export function GoogleSignIn({ onSignedIn, onError }: Props) {
   }, [onSignedIn, onError]);
 
   // On a developer's or demonstration computer the sample accounts below stand in for it.
-  if (!GOOGLE_CLIENT_ID) return import.meta.env.DEV ? null : <p className="offline-note"><TriangleAlert size={18} />Google sign-in is not configured (VITE_GOOGLE_CLIENT_ID).</p>;
+  if (!GOOGLE_CLIENT_ID) return DEV_SIGN_IN ? null : <p className="offline-note"><TriangleAlert size={18} />Google sign-in is not configured (VITE_GOOGLE_CLIENT_ID).</p>;
   return (
     <div className="auth-google" aria-busy={!ready}>
       <div ref={challengeRef} />

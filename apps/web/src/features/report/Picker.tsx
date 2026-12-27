@@ -1,5 +1,10 @@
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { isNative } from '../../native/platform';
+
+const EVIDENCE = 'image/jpeg,image/png,image/webp,image/heic,video/mp4,video/webm';
+/** The Android app opens the camera only for exactly this. What comes back is checked by media/capture either way. */
+const CAMERA = isNative ? 'image/*' : EVIDENCE;
 
 type Props = { label: string; icon: LucideIcon; camera?: boolean; big?: boolean; children?: ReactNode; onFiles: (f: File[]) => void };
 
@@ -13,7 +18,7 @@ export function Picker({ label, icon: Icon, camera, big, children, onFiles }: Pr
       <input
         type="file"
         className="visually-hidden"
-        accept="image/jpeg,image/png,image/webp,image/heic,video/mp4,video/webm"
+        accept={camera ? CAMERA : EVIDENCE}
         capture={camera ? 'environment' : undefined}
         multiple={!camera}
         onChange={(e) => {

@@ -1,11 +1,13 @@
 /* A bar across the top at every width. From 1024px it names the main pages; "More" (the menu button on phones) opens
    the full list. Phones also get five tabs. SRS 8.2 lists Directory in place of Home there; it is in the menu. */
-.app { display: flex; flex-direction: column; height: 100dvh; }
+.app { display: flex; flex-direction: column; height: 100dvh; padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px); }
+/* The tab bar clears the home indicator; without one the page does it. */
+.app:not(:has(> .tabbar)) { padding-bottom: env(safe-area-inset-bottom, 0px); }
 .app > main { flex: 1; min-width: 0; min-height: 0; overflow: auto; }
-.skip { position: absolute; top: 8px; left: 8px; z-index: 30; transform: translateY(-80px); }
+.skip { position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); left: 8px; z-index: 30; transform: translateY(calc(-80px - env(safe-area-inset-top, 0px))); }
 .skip:focus { transform: none; }
 
-.top { position: relative; z-index: 20; flex: none; display: flex; align-items: center; gap: var(--space-2); height: var(--header-h); padding: 0 max(var(--space-5), calc((100% - 72rem) / 2)); border-bottom: 1px solid var(--border-subtle); background: var(--bg-surface); }
+.top { position: relative; z-index: 20; flex: none; display: flex; align-items: center; gap: var(--space-2); height: var(--header-h); padding: env(safe-area-inset-top, 0px) max(var(--space-5), calc((100% - 72rem) / 2)) 0; border-bottom: 1px solid var(--border-subtle); background: var(--bg-surface); }
 .brand { display: inline-flex; align-items: center; min-height: 44px; margin-right: var(--space-4); color: var(--ink); font-weight: 750; font-size: 1.15rem; letter-spacing: -0.03em; text-decoration: none; white-space: nowrap; }
 .top-links { display: flex; align-items: stretch; align-self: stretch; }
 .top-links a { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 0 var(--space-3); color: var(--dim); font-weight: 600; text-decoration: none; white-space: nowrap; }
@@ -39,18 +41,19 @@
 
 .tabbar { display: none; }
 @media (min-width: 1024px) {
+  .app { padding-bottom: env(safe-area-inset-bottom, 0px); }
   .menu-button > svg { width: 18px; }
   /* The bar already names the main pages, so the menu holds only the rest. */
   .menu { width: 20rem; }
   .menu li[data-in-bar='true'] { display: none; }
 }
 @media (max-width: 1023px) {
-  :root { --header-h: 56px; }
-  .top { padding: 0 6px 0 var(--space-4); }
+  :root { --header-h: calc(56px + env(safe-area-inset-top, 0px)); }
+  .top { padding: env(safe-area-inset-top, 0px) 6px 0 var(--space-4); }
   .brand { margin-right: 0; }
   .top-links, .top-tools .top-report, .menu-button > span { display: none; }
   .menu-button { width: 44px; padding: 0; }
-  .menu { right: var(--space-3); max-height: calc(100dvh - var(--header-h) - 88px); }
+  .menu { right: var(--space-3); max-height: calc(100dvh - var(--header-h) - 88px - env(safe-area-inset-bottom, 0px)); }
   .toasts { right: var(--space-3); bottom: calc(76px + env(safe-area-inset-bottom)); left: var(--space-3); justify-items: center; }
 
   /* A flex child, so no page is covered by it. */
@@ -64,4 +67,9 @@
   .tabbar .count-badge { position: absolute; top: 5px; left: calc(50% + 6px); }
   .tabbar .tab-report .count-badge { background: var(--act-ink); color: var(--act); }
 }
-@media print { .top, .tabbar, .toasts { display: none !important; } .app, .app > main { display: block; height: auto; overflow: visible; } }
+/* The installed app only (native/shell.ts). */
+:root[data-native], :root[data-native] body { overscroll-behavior: none; }
+:root[data-native] :is(a, button, img, summary) { -webkit-touch-callout: none; }
+:root[data-native] :is(button, .button, .tabbar, .top) { -webkit-user-select: none; user-select: none; }
+:root[data-keyboard] .tabbar { display: none; }
+@media print { .top, .tabbar, .toasts { display: none !important; } .app, .app > main { display: block; height: auto; padding: 0; overflow: visible; } }

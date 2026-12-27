@@ -5,6 +5,7 @@ import { toApiError } from '../../lib/errors';
 import { clearHome } from '../../lib/last-home';
 import { sessionStore, setSession } from '../../lib/session';
 import { clearWatchlist } from '../../lib/watchlist';
+import { nativeGoogleSignOut } from '../../native/google';
 import { forgetUser, markUnreachable } from '../report/outbox/owner';
 
 async function sessionFrom(res: Awaited<ReturnType<typeof api.api.auth.google.$post>>) {
@@ -25,6 +26,7 @@ export async function signOut() {
     forgetUser();
     clearWatchlist();
     clearHome();
+    void nativeGoogleSignOut();
     setSession(null); // the in-memory token goes even if the network call fails
   }
 }

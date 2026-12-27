@@ -9,7 +9,7 @@ The web client runs inside a native project, so the feed, reports, 3D building, 
 | File | Job |
 |---|---|
 | `platform.ts` | `isNative` |
-| `http.ts` | `nativeFetch`: API calls through the phone's HTTP stack. No CORS, and the httpOnly refresh cookie stays in the native cookie store, never in JavaScript |
+| `http.ts` | `nativeFetch`: API calls through the phone's HTTP stack. No CORS, and the refresh cookie is kept in the native cookie store. `nativeFetch` removes it from responses before app code sees them |
 | `media.tsx` | `ApiImage`, `ApiVideo`: evidence fetched through `nativeFetch` and shown as blob URLs, because the API's same-site resource policy blocks a webview from loading it directly |
 | `links.ts` | `publicUrl(path)`: shared links and QR tags name the website (`VITE_PUBLIC_WEB_URL`), never the app's internal address |
 | `share.ts` | `shareLink`, `saveFile`: the native share sheet, used for links, QR tags and CSV |

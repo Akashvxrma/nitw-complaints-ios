@@ -4,7 +4,7 @@ type GoogleId = {
   renderButton(el: HTMLElement, options: Record<string, string | number>): void;
 };
 type Turnstile = {
-  render(el: HTMLElement, options: { sitekey: string; callback: (token: string) => void; 'expired-callback'?: () => void; theme?: string }): string;
+  render(el: HTMLElement, options: { sitekey: string; callback: (token: string) => void; 'expired-callback'?: () => void; 'error-callback'?: (code: string) => boolean; theme?: string }): string;
   reset(id: string): void;
   remove(id: string): void;
 };
@@ -44,5 +44,7 @@ const env = (key: string): string | undefined => {
   const value: unknown = import.meta.env[key];
   return typeof value === 'string' && value ? value : undefined;
 };
+/** The sample accounts: in development, or in an app build that asks for them. The API still 404s them outside development. */
+export const DEV_SIGN_IN = import.meta.env.DEV || import.meta.env.VITE_DEV_SIGN_IN === 'true';
 export const GOOGLE_CLIENT_ID = env('VITE_GOOGLE_CLIENT_ID');
 export const TURNSTILE_SITE_KEY = env('VITE_TURNSTILE_SITE_KEY');

@@ -1,7 +1,8 @@
 import type { DuplicateCandidate } from '@complaints/shared';
 import { ChevronUp, Copy, ExternalLink, ImageOff } from 'lucide-react';
 import { STATUS_WORDS } from '../../components/status-words';
-import { apiBaseUrl } from '../../lib/api-client';
+import { ApiImage } from '../../native/media';
+import { isNative } from '../../native/platform';
 
 type Props = { candidates: DuplicateCandidate[]; busy: string | null; onUpvote: (publicId: string) => void; onSeparate: () => void };
 
@@ -17,7 +18,7 @@ export function DuplicateBanner({ candidates, busy, onUpvote, onSeparate }: Prop
       <ul>
         {candidates.map((c) => (
           <li key={c.publicId}>
-            {c.thumbnailUrl ? <img src={new URL(c.thumbnailUrl, apiBaseUrl).href} alt="" width={64} height={64} /> : <span className="dupe-blank" aria-hidden="true"><ImageOff size={22} /></span>}
+            {c.thumbnailUrl ? <ApiImage path={c.thumbnailUrl} alt="" width={64} height={64} /> : <span className="dupe-blank" aria-hidden="true"><ImageOff size={22} /></span>}
             <div>
               <strong>{c.title}</strong>
               <span>{c.match === 'same_place' ? 'Same place' : 'Same floor'}: {c.placeLabel}</span>
@@ -26,8 +27,8 @@ export function DuplicateBanner({ candidates, busy, onUpvote, onSeparate }: Prop
                 <button type="button" className="soft" disabled={busy !== null || c.hasUpvoted} onClick={() => onUpvote(c.publicId)}>
                   <ChevronUp size={18} />{c.hasUpvoted ? 'You upvoted this' : busy === c.publicId ? 'Upvoting…' : 'Upvote it instead'}
                 </button>
-                {/* A new tab keeps this draft intact. */}
-                <a className="button ghost" href={`/i/${c.publicId}`} target="_blank" rel="noopener"><ExternalLink size={16} />Look at it</a>
+                {/* A new tab keeps this draft intact. The app has no tabs: there the link would reload it and lose the draft. */}
+                {!isNative && <a className="button ghost" href={`/i/${c.publicId}`} target="_blank" rel="noopener"><ExternalLink size={16} />Look at it</a>}
               </div>
             </div>
           </li>

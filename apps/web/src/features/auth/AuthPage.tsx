@@ -8,6 +8,7 @@ import { invalidateUserData } from './api';
 import { DevRoleSwitcher } from './DevRoleSwitcher';
 import { GoogleSignIn } from './GoogleSignIn';
 import { roleLabel, startPage } from './roles';
+import { DEV_SIGN_IN } from './scripts';
 import '../../styles/auth.css';
 
 const route = getRouteApi('/auth');
@@ -48,7 +49,7 @@ export function AuthPage() {
         <div className="auth-google-block">
           <h2>Sign in</h2>
           <GoogleSignIn onSignedIn={onSignedIn} onError={setError} />
-          {import.meta.env.DEV && <DevRoleSwitcher onSignedIn={onSignedIn} onError={setError} />}
+          {DEV_SIGN_IN && <DevRoleSwitcher onSignedIn={onSignedIn} onError={setError} />}
           {error && (
             <p className="problem" role="alert">
               {error}

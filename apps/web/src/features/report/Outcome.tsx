@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { Check, CircleCheck, CloudOff, Copy, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { apiBaseUrl } from '../../lib/api-client';
+import { ApiImage, ApiVideo, fileOf } from '../../native/media';
 import { useIssue } from '../issue/queries';
 import { ShareButton } from '../issue/ShareButton';
 import type { Form } from './form';
@@ -46,10 +46,10 @@ function Evidence({ paths }: { paths: Sent['evidence'] }) {
   return (
     <div className="outcome-prints">
       {paths.map((path) =>
-        /\.(mp4|webm)$/.test(path) ? (
-          <video key={path} src={new URL(path, apiBaseUrl).href} controls playsInline />
+        /\.(mp4|webm)$/.test(fileOf(path)) ? (
+          <ApiVideo key={path} path={path} controls playsInline />
         ) : (
-          <img key={path} src={new URL(path, apiBaseUrl).href} alt="Uploaded evidence" />
+          <ApiImage key={path} path={path} alt="Uploaded evidence" />
         ),
       )}
     </div>

@@ -1,0 +1,114 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      ios: ${{ steps.changes.outputs.ios }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the whole push is compared below
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24 # Capacitor 9 needs 24 or later
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm audit --prod
+      # macOS minutes cost ten times as much in a private repository, so a push that changes only documents skips the iOS build.
+      - name: Decide whether to build for iOS
+        id: changes
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          ios=false
+          if [ "$EVENT" = workflow_dispatch ]; then
+            ios=true
+          elif [ "$EVENT" = push ]; then
+            if ! files=$(git diff --name-only "$BEFORE" "$GITHUB_SHA"); then
+              ios=true # first push or rewritten history
+            elif printf '%s\n' "$files" | grep -qvE '^$|\.md$|^docs/|^LICENSE$'; then
+              ios=true
+            fi
+          fi
+          echo "ios=$ios" >> "$GITHUB_OUTPUT"
+
+  ios:
+    needs: checks
+    if: needs.checks.outputs.ios == 'true'
+    runs-on: macos-26 # its default is Xcode 26.6
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build the web client
+        run: pnpm build
+        env:
+          VITE_NATIVE: 'true'
+          VITE_API_URL: http://localhost:8787
+          VITE_DEV_SIGN_IN: 'true'
+      - run: pnpm exec cap sync ios
+      - name: Check that the committed Package.swift is current
+        run: git diff --exit-code -- ios/App/CapApp-SPM
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/spm
+          key: spm-${{ runner.os }}-${{ hashFiles('apps/web/ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          restore-keys: spm-${{ runner.os }}-
+      - name: Build for the simulator
+        run: |
+          xcodebuild -version
+          xcodebuild build \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/build" \
+            -clonedSourcePackagesDirPath "$HOME/spm" \
+            ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO
+      - name: Check and zip the app
+        run: |
+          app="$RUNNER_TEMP/build/Build/Products/Debug-iphonesimulator/App.app"
+          test -f "$app/PrivacyInfo.xcprivacy"
+          grep -q Content-Security-Policy "$app/public/index.html" # only in a VITE_NATIVE build
+          test "$(plutil -extract NSAppTransportSecurity.NSAllowsLocalNetworking raw "$app/Info.plist")" = true
+          plutil -extract CFBundleURLTypes json -o - "$app/Info.plist"
+          ditto -c -k --keepParent "$app" "$RUNNER_TEMP/HostelComplaints-simulator.zip"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-simulator-app
+          path: ${{ runner.temp }}/HostelComplaints-simulator.zip
+          if-no-files-found: error
+          retention-days: 14

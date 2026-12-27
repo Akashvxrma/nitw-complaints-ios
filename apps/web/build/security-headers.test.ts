@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { headersFile, securityHeaders } from './security-headers.ts';
+import { headersFile, nativeCsp, securityHeaders, withNativeCsp } from './security-headers.ts';
 
 const directive = (apiUrl: string | undefined, name: string) =>
   securityHeaders(apiUrl)['Content-Security-Policy']!.split('; ').find((d) => d.startsWith(`${name} `))!.split(' ').slice(1);
@@ -24,5 +24,22 @@ describe('static host security headers', () => {
     expect(lines[0]).toBe('/*');
     expect(lines.slice(1).every((line) => /^ {2}[A-Z][\w-]+: \S/.test(line))).toBe(true);
     expect(Math.max(...lines.map((l) => l.length))).toBeLessThan(2000); // Cloudflare's per-line limit
+  });
+});
+
+describe('policy inside the app', () => {
+  it('is no looser than the website, and leaves out what a meta tag cannot carry', () => {
+    const web = new Map(securityHeaders(undefined)['Content-Security-Policy']!.split('; ').map((d) => [d.split(' ')[0]!, d.split(' ').slice(1)]));
+    for (const rule of nativeCsp().split('; ')) {
+      const [name, ...sources] = rule.split(' ');
+      expect(web.get(name!), name).toEqual(expect.arrayContaining(sources));
+    }
+    expect(nativeCsp()).not.toContain('frame-ancestors');
+  });
+
+  it('comes before any script or style of the page', () => {
+    const html = withNativeCsp('<head>\n    <meta charset="UTF-8" />\n    <script type="module" src="/a.js"></script></head>');
+    expect(html.indexOf('Content-Security-Policy')).toBeLessThan(html.indexOf('<script'));
+    expect(() => withNativeCsp('<head></head>')).toThrow();
   });
 });

@@ -23,7 +23,7 @@ describe('scanTarget', () => {
   it('refuses anything that is not ours: other paths, schemes, bad IDs (no open redirect)', () => {
     for (const text of [
       'https://evil.example/login', 'javascript:alert(1)', 'https://hostel.nitw.ac.in/i/NITW-XXXX-ILOU00',
-      'https://hostel.nitw.ac.in/report?place=../../etc', 'NITW-MEGA', 'hello',
+      'https://hostel.nitw.ac.in/report?place=../../etc', 'NITW-MEGA', 'hello', 'https://hostel.nitw.ac.in/i/%E0%A4%A',
     ]) {
       expect(scanTarget(text), text).toBeNull();
     }

@@ -2,8 +2,8 @@ import { CATEGORY_LABELS, type FeedItem } from '@complaints/shared';
 import { Link } from '@tanstack/react-router';
 import { MessageSquare, TriangleAlert } from 'lucide-react';
 import { StatusBadge } from '../../components/StatusBadge';
-import { apiBaseUrl } from '../../lib/api-client';
 import { ago } from '../../lib/time';
+import { ApiImage } from '../../native/media';
 import { CATEGORY_ICONS } from '../report/category-icons';
 import { UpvoteButton } from './UpvoteButton';
 
@@ -13,7 +13,7 @@ export function FeedRow({ item, canVote }: { item: FeedItem; canVote: boolean })
   return (
     <li className="feed-row">
       {item.thumbnailUrl
-        ? <img className="feed-thumb" src={new URL(item.thumbnailUrl, apiBaseUrl).href} alt="" width={76} height={76} loading="lazy" />
+        ? <ApiImage className="feed-thumb" path={item.thumbnailUrl} alt="" width={76} height={76} loading="lazy" />
         : <span className="feed-thumb"><Icon size={26} aria-hidden="true" /></span>}
       <div className="feed-main">
         <h3><Link to="/i/$issueId" params={{ issueId: item.publicId }}>{item.title}</Link></h3>

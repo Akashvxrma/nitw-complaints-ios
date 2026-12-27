@@ -1,0 +1,7 @@
+// Settings for both Debug and Release. Put your own values in Local.xcconfig, which git ignores.
+
+// The iOS OAuth client id reversed: com.googleusercontent.apps.<id>. Info.plist registers it as a URL scheme.
+// The placeholder keeps the scheme valid while Google sign-in is not set up.
+GOOGLE_REVERSED_CLIENT_ID = nitwcomplaints-google-not-set
+
+#include? "Local.xcconfig"

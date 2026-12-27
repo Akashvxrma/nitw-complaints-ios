@@ -1,0 +1,2 @@
+<!-- App icon: public/icon.svg without the rounded corners, which iOS adds itself. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#1b45d8"/><path fill="#fff" d="M14 14h36v7H14zM14 24h36v7H14zM14 44h36v7H14z"/><path fill="#ffb224" d="M14 34h36v7H14z"/></svg>

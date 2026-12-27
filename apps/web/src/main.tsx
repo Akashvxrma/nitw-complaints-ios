@@ -7,6 +7,8 @@ import { startOutboxSync } from './features/report/outbox';
 import { ApiError } from './lib/errors';
 import { setResidence } from './lib/session';
 import { ThemeProvider } from './lib/theme';
+import { isNative } from './native/platform';
+import { startShell } from './native/shell';
 import { router } from './router';
 import './styles/base.css';
 import './styles/shell.css';
@@ -33,7 +35,9 @@ createRoot(root).render(
   </StrictMode>,
 );
 
-// Development stays uncached; the built app works offline.
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+startShell(router);
+
+// Development stays uncached; the built site works offline. The installed app already carries its files.
+if (import.meta.env.PROD && !isNative && 'serviceWorker' in navigator) {
   void navigator.serviceWorker.register('/sw.js');
 }

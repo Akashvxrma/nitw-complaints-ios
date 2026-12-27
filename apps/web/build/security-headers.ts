@@ -4,9 +4,12 @@
 import { writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { Plugin } from 'vite';
+import { checkNativeEnv, isNativeBuild } from './native-build.ts';
 
 const GOOGLE = 'https://accounts.google.com/gsi/';
 const TURNSTILE = 'https://challenges.cloudflare.com';
+
+const serialize = (csp: Record<string, string[]>) => Object.entries(csp).map(([name, sources]) => `${name} ${sources.join(' ')}`).join('; ');
 
 export function securityHeaders(apiUrl: string | undefined): Record<string, string> {
   const api = apiUrl && URL.canParse(apiUrl) ? [new URL(apiUrl).origin] : [];
@@ -27,7 +30,7 @@ export function securityHeaders(apiUrl: string | undefined): Record<string, stri
     'frame-ancestors': ["'none'"],
   };
   return {
-    'Content-Security-Policy': Object.entries(csp).map(([name, sources]) => `${name} ${sources.join(' ')}`).join('; '),
+    'Content-Security-Policy': serialize(csp),
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
@@ -38,15 +41,47 @@ export function securityHeaders(apiUrl: string | undefined): Record<string, stri
 export const headersFile = (headers: Record<string, string>) =>
   ['/*', ...Object.entries(headers).map(([name, value]) => `  ${name}: ${value}`), ''].join('\n');
 
+/**
+ * The installed app has no server to send headers, so its policy is a <meta>. The API is absent because calls to it are
+ * native, and Google because sign-in is. Capacitor's bridge needs no entry: both platforms add it as a document-start
+ * script, outside the page's policy, and Android's fallback for old webviews puts it in <head> above this tag.
+ */
+export function nativeCsp(): string {
+  return serialize({
+    'default-src': ["'self'"],
+    'script-src': ["'self'", "'wasm-unsafe-eval'", TURNSTILE],
+    'style-src': ["'self'", "'unsafe-inline'"],
+    'img-src': ["'self'", 'data:', 'blob:'],
+    'media-src': ["'self'", 'blob:'],
+    'connect-src': ["'self'", 'data:', 'blob:'],
+    'worker-src': ["'self'", 'blob:'],
+    'frame-src': [TURNSTILE],
+    'object-src': ["'none'"],
+    'base-uri': ["'self'"],
+    'form-action': ["'self'"],
+  });
+}
+
+const CHARSET = '<meta charset="UTF-8" />';
+/** After the charset, which must stay near the top, and before anything the policy governs. */
+export function withNativeCsp(html: string): string {
+  if (!html.includes(CHARSET)) throw new Error(`index.html needs ${CHARSET} to place the content security policy`);
+  return html.replace(CHARSET, `${CHARSET}\n    <meta http-equiv="Content-Security-Policy" content="${nativeCsp()}" />`);
+}
+
 export function securityHeadersPlugin(): Plugin {
+  let native = false;
   let outDir = 'dist';
   let headers: Record<string, string> = {};
   return {
     name: 'security-headers',
     configResolved(config) {
+      native = isNativeBuild(config);
+      if (native) checkNativeEnv(config.env);
       outDir = resolve(config.root, config.build.outDir);
       headers = securityHeaders(config.env.VITE_API_URL as string | undefined);
     },
+    transformIndexHtml: (html) => (native ? withNativeCsp(html) : undefined),
     configurePreviewServer(server) {
       server.middlewares.use((_req, res, next) => {
         for (const [name, value] of Object.entries(headers)) res.setHeader(name, value);
@@ -54,7 +89,7 @@ export function securityHeadersPlugin(): Plugin {
       });
     },
     closeBundle() {
-      writeFileSync(join(outDir, '_headers'), headersFile(headers));
+      if (!native) writeFileSync(join(outDir, '_headers'), headersFile(headers));
     },
   };
 }

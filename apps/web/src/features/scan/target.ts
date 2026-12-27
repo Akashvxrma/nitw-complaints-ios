@@ -20,7 +20,7 @@ export function scanTarget(text: string): ScanTarget {
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
   const issue = /^\/i\/([^/]+)\/?$/.exec(url.pathname);
   if (issue) {
-    const id = decodeURIComponent(issue[1]!).toUpperCase();
+    const id = issue[1]!.toUpperCase(); // an ID has nothing to unescape
     return isPublicId(id) ? { kind: 'issue', publicId: id } : null;
   }
   if (url.pathname.replace(/\/$/, '') === '/report') {

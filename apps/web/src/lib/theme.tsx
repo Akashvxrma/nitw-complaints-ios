@@ -1,4 +1,6 @@
+import { SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { isNative } from '../native/platform';
 
 type Theme = 'dark' | 'light';
 const STORAGE_KEY = 'hostel-theme';
@@ -15,6 +17,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const root = document.documentElement;
     root.dataset.theme = theme;
     root.style.colorScheme = theme;
+    // The clock and battery follow the app's theme, not the phone's.
+    if (isNative) void SystemBars.setStyle({ style: theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light });
   }, [theme]);
 
   const toggle = () => {

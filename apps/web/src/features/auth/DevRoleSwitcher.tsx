@@ -14,7 +14,7 @@ const LOGINS: { label: string; role: UserRole; registered?: boolean }[] = [
 
 type Props = { onSignedIn: () => void; onError: (message: string) => void };
 
-/** Dev builds only (tree-shaken from production). The API also 404s unless DEV_AUTH_BYPASS=true. */
+/** Development, and debug builds of the app (DEV_SIGN_IN). The API also 404s unless DEV_AUTH_BYPASS=true. */
 export function DevRoleSwitcher({ onSignedIn, onError }: Props) {
   const [busy, setBusy] = useState<string | null>(null);
 

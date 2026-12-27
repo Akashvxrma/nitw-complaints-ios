@@ -4,12 +4,18 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
+import { isNativeBuild } from './native-build.ts';
 
 export function serviceWorker(): Plugin {
+  let native = false;
   return {
     name: 'service-worker',
     enforce: 'post',
+    configResolved(config) {
+      native = isNativeBuild(config);
+    },
     generateBundle(_options, bundle) {
+      if (native) return; // the app is installed whole, and a worker would keep old files after an update
       // three.js is for /building alone, so it is not fetched ahead for people who never open that page.
       const isScene = (name: string) => {
         const file = bundle[name];

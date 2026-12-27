@@ -11,3 +11,9 @@ capacitor-cordova-ios-plugins
 # Generated Config files
 App/App/capacitor.config.json
 App/App/config.xml
+
+# Your own team id and Google client id (see App.xcconfig)
+App/Local.xcconfig
+
+# Swift Package Manager checkouts
+.build
