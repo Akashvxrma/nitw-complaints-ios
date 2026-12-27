@@ -3,6 +3,10 @@ name: Demo
 
 on:
   workflow_dispatch:
+    inputs:
+      run:
+        description: Only make the video again, from the recordings of this Demo run
+        type: string
 
 permissions:
   contents: read
@@ -10,6 +14,7 @@ permissions:
 
 jobs:
   ios:
+    if: ${{ !inputs.run }}
     runs-on: macos-26
     timeout-minutes: 30
     steps:
@@ -69,4 +74,28 @@ jobs:
         with:
           name: videos
           path: ${{ runner.temp }}/out/*.mp4
+          retention-days: 14
+
+  media:
+    needs: ios
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update -qq && sudo apt-get install -yqq --no-install-recommends ffmpeg > /dev/null
+      - name: Make the photos and video for docs/media
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.run || github.run_id }}
+        run: |
+          gh run download "$RUN" --name photos-and-logs --dir "$RUNNER_TEMP/photos"
+          gh run download "$RUN" --name videos --dir "$RUNNER_TEMP/videos"
+          demo/media.sh "$RUNNER_TEMP/photos" "$RUNNER_TEMP/videos" "$RUNNER_TEMP/media"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: media
+          path: ${{ runner.temp }}/media
           retention-days: 14

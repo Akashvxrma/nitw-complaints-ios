@@ -17,11 +17,13 @@ appId: io.github.akashvxrma.nitwcomplaints
 - tapOn: 'Building'
 - extendedWaitUntil: { visible: 'Choose a floor to open it up.*', timeout: 30000 }
 - waitForAnimationToEnd: { timeout: 10000 }
+- extendedWaitUntil: { visible: 'Never shown, so this waits for the model', timeout: 8000, optional: true }
 - takeScreenshot: 04-building-3d
 - scrollUntilVisible: { element: 'Floor 6.*', direction: DOWN, centerElement: true }
 - tapOn: 'Floor 6.*'
 - extendedWaitUntil: { visible: '2 open here.*', timeout: 30000 }
 - waitForAnimationToEnd: { timeout: 10000 }
+- extendedWaitUntil: { visible: 'Never shown, so this waits for the model', timeout: 8000, optional: true }
 - takeScreenshot: 05-floor-plan
 - tapOn: 'Metrics'
 - extendedWaitUntil: { visible: 'How is 1.8K doing.*', timeout: 30000 }

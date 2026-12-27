@@ -2,6 +2,10 @@
 appId: io.github.akashvxrma.nitwcomplaints
 ---
 - launchApp: { clearState: true }
+- runFlow:
+    when: { platform: Android, visible: 'Wait' } # Android's own "isn't responding" box
+    commands:
+      - tapOn: 'Wait'
 - runFlow: { file: sign-in.yaml, env: { ROLE: 'Student with a room' } }
 - extendedWaitUntil: { visible: '.*broken in 1.8K.*', timeout: 90000 }
 - tapOn: 'Building'
