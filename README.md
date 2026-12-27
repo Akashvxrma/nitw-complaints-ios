@@ -6,6 +6,28 @@ Capacitor 9. [PLAN.md](PLAN.md) explains how it is put together.
 
 **This is an unofficial student project. It is not run or endorsed by NIT Warangal.**
 
+<!-- media -->
+## See it
+
+Recorded on an iPhone 17 simulator with made-up sample data. **[Presentation, 75 seconds](docs/media/presentation.mp4)** · [Screen recording](docs/media/demo.mp4) · [How to show it to people](docs/DEMO.md)
+
+<img src="docs/media/demo.webp" width="250" alt="Short preview of the walkthrough">
+
+| Sign in | What is broken | A late repair | 3D building |
+|---|---|---|---|
+| <img src="docs/media/01-sign-in.webp" width="190" alt="Sign in"> | <img src="docs/media/02-feed.webp" width="190" alt="What is broken"> | <img src="docs/media/03-late-report.webp" width="190" alt="A late repair"> | <img src="docs/media/04-building-3d.webp" width="190" alt="3D building"> |
+
+| One floor | The figures | Faces check | Report received |
+|---|---|---|---|
+| <img src="docs/media/05-floor-plan.webp" width="190" alt="One floor"> | <img src="docs/media/06-metrics.webp" width="190" alt="The figures"> | <img src="docs/media/10-privacy-check.webp" width="190" alt="Faces check"> | <img src="docs/media/13-received.webp" width="190" alt="Report received"> |
+
+| Follow a report | Staff queue | Being fixed | Dark theme |
+|---|---|---|---|
+| <img src="docs/media/14-follow.webp" width="190" alt="Follow a report"> | <img src="docs/media/15-staff-queue.webp" width="190" alt="Staff queue"> | <img src="docs/media/17-being-fixed.webp" width="190" alt="Being fixed"> | <img src="docs/media/18-dark-theme.webp" width="190" alt="Dark theme"> |
+
+[`demo/`](demo) is the walkthrough behind these pictures. Run the **Demo** workflow under Actions to repeat it on the newest build.
+<!-- /media -->
+
 ## Run it on a Mac
 
 You need Node 24 or later, pnpm (the version in `package.json`) and Xcode 26.4 to 26.6.

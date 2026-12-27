@@ -28,15 +28,15 @@ In a browser every one of these falls back to the original web behaviour.
 
 ## Status
 
-Steps 1 to 4 are done: the simulator app builds in CI. The app has not been run on a phone, emulator or simulator yet.
+Steps 1 to 4 are done. The walkthrough in `demo/` passes on an iPhone 17 simulator (iOS 26): sign-in kept after a restart, the 3D building,
+a report with a gallery photo and the face check, the staff queue, a `nitwcomplaints://` link, and the dark theme.
 
-To check on a device (step 5):
+Not checked, because it needs a real iPhone (step 5):
 
-- sign in, close the app fully, reopen: still signed in
-- report with photo and video, faces blurred, sent after being offline
-- evidence photos and videos open in a report
-- 3D building, QR scanning, sharing a link, saving a tag and the CSV
-- a `nitwcomplaints://i/<id>` link opens the report
-- nothing hidden under the clock, camera cut-out or keyboard; light and dark themes
+- the camera and QR scanning, faces blurred in a real photo, and a video attached
+- a report sent after being offline
+- sending from the share sheet, saving a tag and the CSV
+- Google sign-in, which also needs the client ids
 
-Before real users: a hosted https API, Google client ids, the Apple Developer Program, and a bot check that works in an iPhone app (Turnstile does not).
+Before real users: a hosted https API, Google client ids, the Apple Developer Program, and a bot check that works in an iPhone app
+(Turnstile does not).

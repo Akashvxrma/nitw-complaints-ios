@@ -14,7 +14,7 @@ A real iPhone needs Xcode and an Apple account, so for a meeting use the video, 
    xcrun simctl launch booted io.github.akashvxrma.nitwcomplaints
    ```
 
-**If anything fails, play the video.** The website is a second fallback: `pnpm demo` also opens it at http://localhost:5173. To start again
+**If anything fails, play [the presentation](media/presentation.mp4)** (75 seconds, with captions) **or [the screen recording](media/demo.mp4).** The website is a second fallback: `pnpm demo` also opens it at http://localhost:5173. To start again
 with fresh data, stop it and run `pnpm demo:fresh`.
 
 ## Five minutes
