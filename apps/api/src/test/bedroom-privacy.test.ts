@@ -106,7 +106,7 @@ describe('no surface leaks it to a neighbour', () => {
     expect((await call(w.env, electrician.token, 'PATCH', `/api/triage/${publicId}/ticket`, { json: { externalTicketRef: 'A6-17', waitingParts: { eta: Date.now() + 86_400_000, note: 'Capacitor for room 617' } } })).status).toBe(200);
     expect((await flag(w, neighbour, publicId, 'SPAM', 'The guy in A6-17 again')).status).toBe(201);
     expect(await text(neighbour, `/api/issues/${publicId}`)).not.toMatch(LEAK);
-    expect(await text(neighbour, `/api/issues/${publicId}`)).not.toContain('617');
+    expect(await text(neighbour, `/api/issues/${publicId}`)).not.toMatch(/\b617\b/); // on its own: a timestamp may end in 617
     expect(await text(warden, '/api/admin/moderation')).not.toMatch(LEAK);
   });
 
