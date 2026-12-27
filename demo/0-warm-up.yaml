@@ -1,0 +1,9 @@
+# Not recorded. A phone that has just started draws slowly, drops video frames and shows its own welcome notices.
+appId: io.github.akashvxrma.nitwcomplaints
+---
+- launchApp: { clearState: true }
+- runFlow: { file: sign-in.yaml, env: { ROLE: 'Student with a room' } }
+- extendedWaitUntil: { visible: '.*broken in 1.8K.*', timeout: 90000 }
+- tapOn: 'Building'
+- extendedWaitUntil: { visible: 'Choose a floor to open it up.*', timeout: 60000 }
+- extendedWaitUntil: { visible: 'Never shown, so this waits', timeout: 45000, optional: true }

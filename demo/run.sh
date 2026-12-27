@@ -7,6 +7,7 @@ mkdir -p "$2"
 out=$(cd "$2" && pwd)
 cd "$(dirname "$0")"
 failed=0
+maestro test --test-output-dir "$out/debug/warm-up" 0-warm-up.yaml || true
 for flow in 1-tour 2-report 3-staff; do
   if [ "$platform" = android ]; then
     adb shell rm -f /sdcard/demo.mp4
@@ -15,7 +16,7 @@ for flow in 1-tour 2-report 3-staff; do
     xcrun simctl io booted recordVideo --codec h264 --force "$out/$flow.mp4" &
   fi
   recorder=$!
-  sleep 2
+  sleep 4
   if ! maestro test --debug-output "$out/debug" --flatten-debug-output --test-output-dir "$out/$flow" "$flow.yaml"; then
     failed=1
     maestro hierarchy > "$out/$flow-failed.json" 2>/dev/null
