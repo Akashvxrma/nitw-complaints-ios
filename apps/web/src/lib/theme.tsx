@@ -1,8 +1,11 @@
-import { SystemBars, SystemBarsStyle } from '@capacitor/core';
+import { Capacitor, registerPlugin, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { isNative } from '../native/platform';
 
 type Theme = 'dark' | 'light';
+/** Android only: the colour behind the clock, where older webviews do not draw. --bg-canvas in styles/base.css. */
+const Backdrop = registerPlugin<{ setColor(options: { color: string }): Promise<void> }>('Backdrop');
+const CANVAS: Record<Theme, string> = { light: '#ffffff', dark: '#131517' };
 const STORAGE_KEY = 'hostel-theme';
 const ThemeContext = createContext<{ theme: Theme; toggle: () => void }>({ theme: 'light', toggle: () => {} });
 
@@ -19,6 +22,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     root.style.colorScheme = theme;
     // The clock and battery follow the app's theme, not the phone's.
     if (isNative) void SystemBars.setStyle({ style: theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light });
+    if (Capacitor.isPluginAvailable('Backdrop')) void Backdrop.setColor({ color: CANVAS[theme] });
   }, [theme]);
 
   const toggle = () => {
