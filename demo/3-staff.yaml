@@ -1,0 +1,25 @@
+# Repair staff take the new report up; then a link from outside the app opens a report.
+appId: io.github.akashvxrma.nitwcomplaints
+---
+- launchApp: { clearState: true }
+- runFlow: { file: sign-in.yaml, env: { ROLE: 'Repair staff' } }
+- extendedWaitUntil: { visible: 'Work queue', timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 15-staff-queue
+- scrollUntilVisible: { element: 'Acknowledge.*Tube light.*', direction: DOWN, centerElement: true, timeout: 60000 }
+- tapOn: 'Acknowledge.*Tube light.*'
+- extendedWaitUntil: { visible: 'Start work.*Tube light.*', timeout: 30000 }
+- takeScreenshot: 16-acknowledged
+- tapOn: 'Start work.*Tube light.*'
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 17-being-fixed
+- openLink: nitwcomplaints://i/NITW-K18-DEM002
+- runFlow:
+    when: { visible: 'Open' }
+    commands:
+      - tapOn: 'Open'
+- extendedWaitUntil: { visible: 'Being fixed.*', timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- tapOn: 'Switch to dark theme'
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: 18-dark-theme

@@ -1,0 +1,13 @@
+appId: io.github.akashvxrma.nitwcomplaints
+---
+- runFlow:
+    when: { visible: 'Photo Library' }
+    commands:
+      - tapOn: 'Photo Library'
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 09-gallery
+- tapOn: { text: 'Photo,.*', index: 0 }
+- runFlow:
+    when: { visible: 'Add|Done' }
+    commands:
+      - tapOn: 'Add|Done'

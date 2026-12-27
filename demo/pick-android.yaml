@@ -1,0 +1,8 @@
+appId: io.github.akashvxrma.nitwcomplaints
+---
+# The newest picture in Android's photo picker (or the older file list).
+- tapOn: { text: 'Photo taken.*|sample-photo.*|.*\.jpg.*', index: 0 }
+- runFlow:
+    when: { visible: 'Add.*|Done|Select' }
+    commands:
+      - tapOn: 'Add.*|Done|Select'

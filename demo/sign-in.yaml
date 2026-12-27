@@ -1,0 +1,5 @@
+appId: io.github.akashvxrma.nitwcomplaints
+---
+- extendedWaitUntil: { visible: 'Try it as', timeout: 90000 }
+- scrollUntilVisible: { element: '${ROLE}', direction: DOWN, centerElement: true }
+- tapOn: '${ROLE}'

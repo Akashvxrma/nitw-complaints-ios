@@ -1,0 +1,44 @@
+# The resident reports a broken light with a photo from the gallery, then follows the report.
+appId: io.github.akashvxrma.nitwcomplaints
+---
+- addMedia: [sample-photo.jpg]
+- launchApp: { clearState: false }
+- extendedWaitUntil: { visible: '.*broken in 1.8K.*', timeout: 60000 }
+- tapOn: 'Power'
+- extendedWaitUntil: { visible: 'Show the problem', timeout: 30000 }
+- takeScreenshot: 08-report-photo
+- tapOn: 'Choose from gallery'
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 09-gallery
+- runFlow:
+    when: { platform: Android }
+    file: pick-android.yaml
+- runFlow:
+    when: { platform: iOS }
+    file: pick-ios.yaml
+- extendedWaitUntil: { visible: '(No faces found|.*blurred).*', timeout: 90000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: 10-privacy-check
+- scrollUntilVisible: { element: 'I checked.*', direction: DOWN, centerElement: true }
+- tapOn: 'I checked.*'
+- scrollUntilVisible: { element: 'Next.*', direction: DOWN }
+- tapOn: 'Next.*'
+- extendedWaitUntil: { visible: 'Where is it.*', timeout: 30000 }
+- tapOn: 'My room.*B8-20.*'
+- takeScreenshot: 11-place
+- tapOn: 'Next.*'
+- extendedWaitUntil: { visible: 'What is wrong.*', timeout: 30000 }
+- scrollUntilVisible: { element: 'Title', direction: DOWN, centerElement: true }
+- tapOn: { text: 'Title', index: 0 }
+- inputText: 'Tube light keeps flickering'
+- takeScreenshot: 12-details
+- hideKeyboard
+- scrollUntilVisible: { element: 'Send report', direction: DOWN }
+- tapOn: 'Send report'
+- extendedWaitUntil: { visible: 'Report received', timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 13-received
+- tapOn: 'Follow this report'
+- extendedWaitUntil: { visible: 'Waiting for staff.*', timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 14-follow
