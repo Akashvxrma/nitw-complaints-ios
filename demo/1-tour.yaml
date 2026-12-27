@@ -9,6 +9,7 @@ appId: io.github.akashvxrma.nitwcomplaints
 - extendedWaitUntil: { visible: '.*broken in 1.8K.*', timeout: 60000 }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 02-feed
+- scrollUntilVisible: { element: '.*Lift stops between floors', direction: DOWN, centerElement: true }
 - tapOn: '.*Lift stops between floors'
 - extendedWaitUntil: { visible: '.*6 hours late.*|Being fixed.*', timeout: 30000 }
 - waitForAnimationToEnd: { timeout: 3000 }

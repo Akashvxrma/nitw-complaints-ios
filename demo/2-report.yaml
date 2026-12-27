@@ -32,7 +32,14 @@ appId: io.github.akashvxrma.nitwcomplaints
 - tapOn: { text: 'Title', index: 0 }
 - inputText: 'Tube light keeps flickering'
 - takeScreenshot: 12-details
-- hideKeyboard
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - hideKeyboard
+- runFlow: # the bar above the iPhone keyboard
+    when: { platform: iOS, visible: 'Done' }
+    commands:
+      - tapOn: 'Done'
 - scrollUntilVisible: { element: 'Send report', direction: DOWN }
 - tapOn: 'Send report'
 - extendedWaitUntil: { visible: 'Report received', timeout: 60000 }
