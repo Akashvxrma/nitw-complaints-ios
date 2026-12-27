@@ -1,0 +1,29 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+
+type Theme = 'dark' | 'light';
+const STORAGE_KEY = 'hostel-theme';
+const ThemeContext = createContext<{ theme: Theme; toggle: () => void }>({ theme: 'light', toggle: () => {} });
+
+// Light unless the person chose dark here.
+const initial = (): Theme => (window.localStorage.getItem(STORAGE_KEY) === 'dark' ? 'dark' : 'light');
+
+/** Sets the theme on <html>; every colour in the stylesheets follows from it. */
+export function ThemeProvider({ children }: { children: ReactNode }) {
+  const [theme, setTheme] = useState<Theme>(initial);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.theme = theme;
+    root.style.colorScheme = theme;
+  }, [theme]);
+
+  const toggle = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    window.localStorage.setItem(STORAGE_KEY, next);
+    setTheme(next);
+  };
+
+  return <ThemeContext.Provider value={{ theme, toggle }}>{children}</ThemeContext.Provider>;
+}
+
+export const useTheme = () => useContext(ThemeContext);

@@ -1,0 +1,29 @@
+{
+  "name": "nitw-complaints-app",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "engines": { "node": ">=22.12" },
+  "scripts": {
+    "dev": "pnpm -r --parallel run dev",
+    "demo": "node scripts/demo.mjs",
+    "demo:fresh": "node scripts/demo.mjs --fresh",
+    "build": "pnpm -r run build",
+    "typecheck": "pnpm -r run typecheck",
+    "lint": "eslint . --max-warnings 0",
+    "test": "pnpm -r run test",
+    "db:generate": "pnpm --filter @complaints/api run db:generate",
+    "db:migrate:local": "pnpm --filter @complaints/api run db:migrate:local",
+    "db:seed": "pnpm --filter @complaints/api run db:seed",
+    "build:prod-check": "pnpm --filter @complaints/api run build:prod-check",
+    "db:migrate:remote": "pnpm --filter @complaints/api run db:migrate:remote",
+    "db:seed:remote": "pnpm --filter @complaints/api run db:seed:remote",
+    "admin:grant-role": "pnpm --filter @complaints/api run admin:grant-role"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.0.0",
+    "typescript": "~6.0.0",
+    "typescript-eslint": "^8.60.0"
+  }
+}

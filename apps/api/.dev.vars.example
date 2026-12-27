@@ -1,0 +1,31 @@
+# Copy to .dev.vars (never commit it). Values below are local-only placeholders.
+ENVIRONMENT=development
+ALLOWED_ORIGINS=http://localhost:5173
+# Dev role switcher + Turnstile skip. Defaults to false; config fails if true outside development.
+DEV_AUTH_BYPASS=true
+
+# Secrets: set with `wrangler secret put <NAME>` for staging/production.
+GOOGLE_CLIENT_ID=replace-me.apps.googleusercontent.com
+# At least 32 characters: openssl rand -base64 48
+JWT_SECRET=dev-only-jwt-secret-change-me-0123456789
+# Exactly 32 bytes, base64: openssl rand -base64 32
+ESCROW_ENCRYPTION_KEY=ZGV2LW9ubHktZXNjcm93LWtleS0zMi1ieXRlcyEhISE=
+# Cloudflare's always-pass test secret; use the real one per environment.
+TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
+
+# AI assist. Without a key, development uses a deterministic stub (clearly labelled in the UI).
+AI_PROVIDER=stub
+# For real analysis: AI_PROVIDER=gemini plus a key. Selected without a key in staging/production => 503.
+GEMINI_API_KEY=
+# Optional model override (default gemini-3.8-flash). On 2026-12-22 the default and gemini-3.6-flash never answered
+# within the 6 s limit; gemini-3.5-flash-lite did best (4 of 6 calls). Check with your own key.
+GEMINI_MODEL=
+# Optional endpoint override ending in /models (https). Unset: AI Studio (generativelanguage.googleapis.com) for any key,
+# AIza... or AQ.... For Vertex AI express mode set https://aiplatform.googleapis.com/v1/publishers/google/models
+# (needs the Vertex AI API enabled on the key's project). The key always travels in a header, never in the URL.
+GEMINI_API_BASE=
+
+# Outbound email (optional, both or neither). Unset: notifications are in-app only and delivery just logs counts.
+# Only verified escalation-contact office addresses are ever emailed; members are never emailed (no addresses stored).
+RESEND_API_KEY=
+EMAIL_FROM=

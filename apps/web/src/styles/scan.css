@@ -1,0 +1,30 @@
+/* /scan: the viewfinder leads; a photo of the tag or its typed ID stand beside it (below it on phones). */
+.scan-camera, .scan-other, .scan-way, .scan-other form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); align-content: start; min-width: 0; }
+.viewfinder { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1; max-height: 56dvh; overflow: hidden; border-radius: var(--radius-lg); background: var(--bg-sunken); }
+.viewfinder[data-live='true'] { background: var(--photo-ground); }
+.scan-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.scan-video[hidden] { display: none; }
+.viewfinder-corners { --reach: 34px; position: absolute; inset: clamp(20px, 8%, 44px); color: var(--accent); pointer-events: none; }
+.viewfinder[data-live='true'] .viewfinder-corners { color: var(--photo-ink); }
+.viewfinder-corners i { position: absolute; width: var(--reach); height: var(--reach); border: 0 solid currentcolor; }
+.viewfinder-corners i:nth-child(1) { top: 0; left: 0; border-width: 4px 0 0 4px; border-top-left-radius: var(--radius-md); }
+.viewfinder-corners i:nth-child(2) { top: 0; right: 0; border-width: 4px 4px 0 0; border-top-right-radius: var(--radius-md); }
+.viewfinder-corners i:nth-child(3) { bottom: 0; left: 0; border-width: 0 0 4px 4px; border-bottom-left-radius: var(--radius-md); }
+.viewfinder-corners i:nth-child(4) { right: 0; bottom: 0; border-width: 0 4px 4px 0; border-bottom-right-radius: var(--radius-md); }
+.viewfinder-start { position: relative; display: grid; gap: var(--space-4); justify-items: center; max-width: 24rem; padding: var(--space-6) var(--space-5); text-align: center; }
+.viewfinder-start .primary { min-height: 56px; padding-inline: var(--space-5); font-size: 1.1rem; }
+.scan-refused { display: grid; gap: var(--space-2); justify-items: center; }
+.scan-refused svg { color: var(--warn); }
+.scan-refused strong { display: block; font-size: 1.1rem; }
+.viewfinder:has(.scan-refused) { aspect-ratio: auto; max-height: none; min-height: 300px; }
+.scan-live { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+.scan-other label.button { position: relative; font-weight: 600; }
+.scan-other label.button:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.scan-other form { padding-top: var(--space-4); border-top: 1px solid var(--border-subtle); }
+.scan-missing { padding-top: var(--space-5); border-top: 1px solid var(--border-subtle); }
+
+@media (min-width: 1024px) {
+  .scan { grid-template-columns: minmax(0, 1fr) minmax(20rem, 25rem); column-gap: var(--space-6); }
+  .scan > :is(header, .scan-missing) { grid-column: 1 / -1; }
+  .viewfinder { aspect-ratio: 4 / 3; max-height: 62dvh; }
+}

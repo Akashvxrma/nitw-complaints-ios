@@ -1,0 +1,37 @@
+/* /auth: what this is on a solid block, the way in beside it. */
+.auth-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); align-content: start; padding: var(--space-4) var(--gutter) var(--space-6); }
+.auth-hero { display: grid; gap: var(--space-5); align-content: center; padding: var(--space-5); border-radius: var(--radius-xl); background: var(--hero); color: var(--on-fill); }
+.auth-hero h1 { max-width: 12ch; font-size: clamp(2rem, 5vw, 3.6rem); }
+.auth-hero ol { display: grid; gap: var(--space-3); font-size: 1.1rem; }
+.auth-hero li { display: grid; grid-template-columns: auto 1fr; gap: var(--space-3); align-items: center; }
+@media (max-width: 1023px) {
+  /* Signing in comes first on a small screen. */
+  .auth-hero { gap: var(--space-3); }
+  .auth-hero h1 { max-width: none; }
+  .auth-hero ol { display: none; }
+}
+@media (min-width: 1024px) {
+  .auth-page { grid-template-columns: minmax(0, 1fr) 27rem; gap: 64px; min-height: 100%; padding-block: var(--space-5); }
+  .auth-hero { gap: 40px; padding: 56px; }
+  .auth-hero ol { gap: var(--space-5); font-size: 1.25rem; }
+}
+.auth-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); align-content: center; }
+p.auth-status { display: block; }
+.auth-status { display: grid; gap: var(--space-3); justify-items: start; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--accent-soft); }
+.auth-google-block { display: grid; gap: var(--space-3); }
+.auth-google-block .hint { overflow-wrap: anywhere; }
+.auth-google { display: grid; gap: 10px; justify-items: start; min-height: 44px; }
+.auth-list { display: grid; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--border-subtle); }
+.auth-list h2 { font-size: 1.05rem; }
+.auth-list ul { display: grid; gap: var(--space-3); }
+.auth-list li { display: grid; grid-template-columns: auto 1fr; gap: var(--space-3); }
+.auth-list svg { margin-top: 2px; color: var(--accent); }
+
+.auth-dev { border: 1px dashed var(--border-strong); border-radius: var(--radius-lg); }
+.auth-dev summary { display: flex; align-items: center; gap: var(--space-2); min-height: 48px; padding: 0 var(--space-4); cursor: pointer; list-style: none; }
+.auth-dev summary::-webkit-details-marker { display: none; }
+.auth-dev summary h2 { flex: 1; font-size: 1rem; letter-spacing: 0; }
+.auth-chevron { transition: transform 0.15s; }
+.auth-dev details[open] .auth-chevron { transform: rotate(180deg); }
+.auth-dev .hint, .auth-roles { padding: 0 var(--space-4); }
+.auth-roles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); padding-block: var(--space-3) var(--space-4); }

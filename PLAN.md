@@ -1,13 +1,27 @@
 # iOS app: implementation plan
 
-Port of the hostel complaints student app to its own iOS repo. Expo 57, React Native 0.86. The API stays in the main project.
+Port of [nitw-complaints-app](https://github.com/Akashvxrma/nitw-complaints-app) (imported at `ec6fb79`) to iOS with Capacitor 9.
+The web client runs inside a native project, so the feed, reports, 3D building, face blurring and staff tools are the same code.
+`apps/api` is a pinned copy, for its types and for running locally. The live API is deployed only from nitw-complaints-app.
 
-1. **Tools:** CocoaPods and Xcode 26.6 (Xcode 27 needs macOS 26.6 or later).
-2. **Config:** bundle ID `in.ac.nitw.complaints`, Google iOS client and URL scheme, camera text, privacy manifest. iPhone only at first.
-3. **Baseline:** lint, types and tests pass, then a simulator build and a run through every screen.
-4. **Sign-in:** check which client ID the iOS token carries; the API must accept it in `GOOGLE_CLIENT_IDS`.
-5. **iOS fixes:** upvote error message (Android toast today), Keychain session left after reinstall, keyboard, safe areas, swipe-back, VoiceOver.
-6. **Close gaps:** worker login, invite acceptance, hide New for accounts that cannot file.
-7. **Release:** TestFlight, which needs the paid Apple Developer Program.
+## Native layer (`apps/web/src/native`, identical in the Android and iOS repos)
 
-Needs from outside this repo: a hosted HTTPS API, account deletion and content reporting in the API.
+| File | Job |
+|---|---|
+| `platform.ts` | `isNative` |
+| `http.ts` | `nativeFetch`: API calls through the phone's HTTP stack. No CORS, and the httpOnly refresh cookie stays in the native cookie store, never in JavaScript |
+| `media.tsx` | `ApiImage`, `ApiVideo`: evidence fetched through `nativeFetch` and shown as blob URLs, because the API's same-site resource policy blocks a webview from loading it directly |
+| `links.ts` | `publicUrl(path)`: shared links and QR tags name the website (`VITE_PUBLIC_WEB_URL`), never the app's internal address |
+| `share.ts` | `shareLink`, `saveFile`: the native share sheet, used for links, QR tags and CSV |
+| `google.ts` | `nativeGoogleIdToken()`: the native Google sign-in |
+| `shell.ts` | `startShell()`: Back button, incoming links, system bars, splash screen |
+
+In a browser every one of these falls back to the original web behaviour.
+
+## Steps
+
+1. Import the client and generate the native project.
+2. Native layer, wiring and tests.
+3. iOS project: identity, icons, permissions, backups and network rules.
+4. CI: checks, then a debug build.
+5. On-device pass, then release signing.

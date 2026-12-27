@@ -1,0 +1,58 @@
+/* The Manage pages, and the inline "are you sure?" used by /my-room too.
+   The page frame and figures are in data.css. */
+/* The two console pages. */
+.admin-tabs { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); border-bottom: 1px solid var(--border-subtle); }
+.admin-tabs a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 48px; margin-bottom: -1px; border-bottom: 3px solid transparent; color: var(--dim); font-weight: 600; text-decoration: none; }
+.admin-tabs a:hover { color: var(--ink); }
+.admin-tabs a[aria-current='page'] { border-color: var(--accent); color: var(--ink); }
+
+.admin-sections { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); align-items: start; }
+.admin-sections { gap: var(--space-6); }
+.admin-sections .queue-list:empty { display: none; }
+.admin-sections > * { scroll-margin-top: var(--space-4); }
+
+.admin-start, .insights .panel > .admin-start { justify-self: start; }
+.admin-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--space-3); align-items: end; }
+.admin-fields > .actions { grid-column: 1 / -1; padding-block: var(--space-1); }
+.admin-find { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); }
+.admin-find > label { flex: 1 1 14rem; }
+.admin-find > .segmented button { padding-inline: var(--space-4); }
+
+/* Rows: people, contacts, then flagged reports. */
+.admin-row { gap: var(--space-2) var(--space-4); }
+.admin-row > div:first-child { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; min-width: 0; }
+.admin-row > button { justify-self: start; }
+.admin-row > form { padding: var(--space-4) 0 var(--space-1); border-top: 1px solid var(--border-subtle); }
+.admin-flag { gap: var(--space-3); padding-block: var(--space-5); }
+.admin-flag:focus { outline-offset: -3px; }
+.admin-flag h3 a { color: inherit; text-decoration-color: var(--border-strong); text-decoration-thickness: 1px; }
+.admin-flag h3 a:hover { color: var(--accent); }
+.admin-why { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.admin-notes { display: grid; gap: 4px; padding-left: var(--space-3); border-left: 3px solid var(--border-subtle); color: var(--dim); }
+.admin-media { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: var(--space-2); }
+.admin-media img, .admin-media video { width: 100%; height: auto; border-radius: var(--radius-sm); }
+/* The two ways out of the queue, side by side when there is room. */
+.admin-acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: var(--space-4) var(--space-5); align-items: end; }
+.admin-acts > div, .admin-suspend { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); justify-items: start; }
+.admin-acts label, .admin-suspend label { width: 100%; }
+.admin-suspend { max-width: 28rem; padding-bottom: var(--space-1); }
+
+.admin-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr)); gap: 0 var(--space-4); margin: 0; padding: 0; border: 0; }
+.admin-checks legend { padding: 0; font-weight: 600; }
+.admin-checks .ghost { justify-self: start; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+.admin-plan { padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--accent-soft); overflow-wrap: anywhere; }
+
+/* What a merge will do: the two reports as facing columns. */
+.admin-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-4); padding-block: var(--space-3); border-block: 1px solid var(--border-subtle); }
+.admin-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; align-content: start; overflow-wrap: anywhere; }
+
+/* Asked in place, before something that cannot be undone. Amber, with the words that say why. */
+.admin-confirm { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); width: 100%; max-width: 36rem; padding: var(--space-3) var(--space-4) var(--space-4); border-radius: var(--radius-md); background: color-mix(in srgb, var(--warn) 14%, var(--bg-surface)); color: var(--ink); text-align: left; overflow-wrap: anywhere; }
+
+@media (min-width: 700px) {
+  .admin-row { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .admin-row > :not(div:first-child, button) { grid-column: 1 / -1; }
+}
+
+.admin-moves { display: grid; gap: var(--space-2); padding-left: 1.3em; list-style: decimal; }
+.admin-move .picker-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }

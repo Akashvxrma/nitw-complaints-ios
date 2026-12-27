@@ -1,0 +1,20 @@
+/* Shared by the insight pages and /admin: page frame, facts, row links, figures. Loaded eagerly. Shared file: change it deliberately. */
+.insights { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); align-content: start; padding: var(--space-5) var(--gutter) var(--space-6); }
+.insights > header { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); justify-items: start; }
+.insights > header > p { max-width: 68ch; }
+/* PageHeader is a row; the column `.insights > header` gives it above is for the place pages. */
+.insights > .page-head { display: flex; gap: var(--space-3) var(--space-5); justify-items: normal; }
+/* A failure sits under the page's name, where the content would be. */
+.insights .page-state { place-content: start; justify-items: start; height: auto; padding: var(--space-5) 0; text-align: left; }
+.insights label { display: grid; gap: 4px; font-weight: 600; }
+.insights label.check { display: flex; font-weight: 400; }
+.insights label > input, .insights label > select, .insights label > textarea { font-weight: 400; }
+.insights .hint b { color: var(--ink); }
+.insights [data-alert='true'], .insights [data-alert='true'] b { color: var(--danger); font-weight: 700; }
+/* Small facts on one line, parted by space. */
+:is(.insights, .admin-row, .admin-sections) .facts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--space-4); }
+/* A row whose one link covers all of it. */
+.insights .fold > summary { display: flex; align-items: center; gap: 6px; width: fit-content; min-height: 44px; color: var(--accent); font-weight: 600; list-style: none; cursor: pointer; }
+.insights .fold > summary::-webkit-details-marker { display: none; }
+.insights .fold > summary svg { transition: transform 0.15s; }
+.insights .fold[open] > summary svg { transform: rotate(180deg); }

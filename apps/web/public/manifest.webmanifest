@@ -1,0 +1,10 @@
+{
+  "name": "NITW Hostel Complaints",
+  "short_name": "Hostel",
+  "description": "Report what is broken in 1.8K and Mega hostels, upvote it, and follow it until it is fixed.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

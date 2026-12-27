@@ -1,0 +1,67 @@
+/* A bar across the top at every width. From 1024px it names the main pages; "More" (the menu button on phones) opens
+   the full list. Phones also get five tabs. SRS 8.2 lists Directory in place of Home there; it is in the menu. */
+.app { display: flex; flex-direction: column; height: 100dvh; }
+.app > main { flex: 1; min-width: 0; min-height: 0; overflow: auto; }
+.skip { position: absolute; top: 8px; left: 8px; z-index: 30; transform: translateY(-80px); }
+.skip:focus { transform: none; }
+
+.top { position: relative; z-index: 20; flex: none; display: flex; align-items: center; gap: var(--space-2); height: var(--header-h); padding: 0 max(var(--space-5), calc((100% - 72rem) / 2)); border-bottom: 1px solid var(--border-subtle); background: var(--bg-surface); }
+.brand { display: inline-flex; align-items: center; min-height: 44px; margin-right: var(--space-4); color: var(--ink); font-weight: 750; font-size: 1.15rem; letter-spacing: -0.03em; text-decoration: none; white-space: nowrap; }
+.top-links { display: flex; align-items: stretch; align-self: stretch; }
+.top-links a { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 0 var(--space-3); color: var(--dim); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.top-links a:hover { color: var(--ink); }
+.top-links a[aria-current='page'] { color: var(--ink); }
+.top-links a[aria-current='page']::after { content: ''; position: absolute; inset: auto var(--space-3) 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--ink); }
+.top-links a:focus-visible { outline-offset: -4px; }
+.top-tools { display: flex; align-items: center; gap: var(--space-1); margin-left: auto; }
+.top-tools .top-report { margin-left: var(--space-2); }
+.menu-button { gap: 6px; }
+
+.menu { position: absolute; top: calc(100% + 6px); right: max(var(--space-5), calc((100% - 72rem) / 2)); display: none; width: min(40rem, calc(100vw - 2 * var(--space-3))); max-height: calc(100dvh - var(--header-h) - 24px); padding: var(--space-4); overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--bg-elevated); box-shadow: var(--shadow-2); }
+.menu[data-open='true'] { display: grid; gap: var(--space-4); }
+.menu h2 { padding: 0 10px 4px; color: var(--dim); font-weight: 600; font-size: 0.95rem; letter-spacing: 0; }
+.menu li a { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border-radius: var(--radius-md); color: var(--ink); font-weight: 600; text-decoration: none; }
+.menu li a svg { color: var(--dim); }
+.menu li a:hover { background: var(--bg-sunken); }
+.menu li a[aria-current='page'] { background: var(--accent-soft); color: var(--accent); }
+.menu li a[aria-current='page'] svg { color: inherit; }
+.menu-account { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) 10px 0; border-top: 1px solid var(--border-subtle); }
+.menu-account p { min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
+
+.count-badge { min-width: 20px; padding: 0 5px; border-radius: 10px; background: var(--ink); color: var(--bg-canvas); font-weight: 700; font-size: 0.8rem; line-height: 20px; font-variant-numeric: tabular-nums; text-align: center; }
+.primary .count-badge { background: var(--act-ink); color: var(--act); }
+
+.toasts { position: fixed; right: var(--space-4); bottom: calc(var(--space-4) + env(safe-area-inset-bottom)); z-index: 40; display: grid; gap: var(--space-2); justify-items: end; pointer-events: none; }
+.toasts p { display: flex; align-items: center; gap: var(--space-2); max-width: min(26rem, calc(100vw - 2 * var(--space-4))); padding: 2px 2px 2px var(--space-4); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-elevated); box-shadow: var(--shadow-2); font-weight: 600; pointer-events: auto; animation: toast 0.18s ease-out; }
+.toasts p > svg { flex: none; color: var(--ok); }
+.toasts p[data-problem='true'] > svg { color: var(--danger); }
+@keyframes toast { from { opacity: 0; transform: translateY(8px); } }
+
+.tabbar { display: none; }
+@media (min-width: 1024px) {
+  .menu-button > svg { width: 18px; }
+  /* The bar already names the main pages, so the menu holds only the rest. */
+  .menu { width: 20rem; }
+  .menu li[data-in-bar='true'] { display: none; }
+}
+@media (max-width: 1023px) {
+  :root { --header-h: 56px; }
+  .top { padding: 0 6px 0 var(--space-4); }
+  .brand { margin-right: 0; }
+  .top-links, .top-tools .top-report, .menu-button > span { display: none; }
+  .menu-button { width: 44px; padding: 0; }
+  .menu { right: var(--space-3); max-height: calc(100dvh - var(--header-h) - 88px); }
+  .toasts { right: var(--space-3); bottom: calc(76px + env(safe-area-inset-bottom)); left: var(--space-3); justify-items: center; }
+
+  /* A flex child, so no page is covered by it. */
+  .tabbar { position: relative; z-index: 6; flex: none; display: grid; grid-template-columns: repeat(5, 1fr); padding: 0 4px env(safe-area-inset-bottom); border-top: 1px solid var(--border-subtle); background: var(--bg-surface); }
+  .tabbar a { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 62px; color: var(--dim); font-weight: 600; font-size: 0.82rem; line-height: 1; text-decoration: none; }
+  .tabbar a[aria-current='page'] { color: var(--ink); }
+  .tabbar a[aria-current='page']:not(.tab-report)::before { content: ''; position: absolute; top: -1px; width: 32px; height: 3px; border-radius: 0 0 3px 3px; background: var(--ink); }
+  .tabbar a.tab-report { min-height: 50px; margin: 6px 2px; border-radius: var(--radius-lg); background: var(--act); color: var(--act-ink); }
+  /* The feed has its own large Report button; one loud one is enough. */
+  .tabbar:has(a[href='/'][aria-current='page']) .tab-report { background: none; color: var(--accent); }
+  .tabbar .count-badge { position: absolute; top: 5px; left: calc(50% + 6px); }
+  .tabbar .tab-report .count-badge { background: var(--act-ink); color: var(--act); }
+}
+@media print { .top, .tabbar, .toasts { display: none !important; } .app, .app > main { display: block; height: auto; overflow: visible; } }

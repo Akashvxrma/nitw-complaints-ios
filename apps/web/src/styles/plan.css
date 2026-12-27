@@ -1,0 +1,75 @@
+/* The building: its SVG drawings, the 3D canvas that takes their place, and the lists that say the same.
+   Heat uses the status fills only: amber has open complaints, red has late ones, grey has none. */
+.hostel-scene { position: relative; height: var(--scene-h, 17rem); overflow: hidden; border-radius: var(--radius-lg); background: var(--plan-floor); }
+.hostel-scene > svg { display: block; width: 100%; height: 100%; }
+/* Clear of the button in the corner. */
+.hostel-scene:has(> .scene-switch) > svg { padding: var(--space-2) var(--space-2) 58px; }
+.scene-canvas { position: absolute; inset: 0; }
+.scene-canvas[hidden] { display: none; }
+/* Sideways drags turn the model; up and down stays the page's. */
+.scene-canvas canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
+.scene-turn { position: absolute; bottom: var(--space-2); left: var(--space-2); display: flex; gap: var(--space-1); }
+.scene-switch { position: absolute; right: var(--space-2); bottom: var(--space-2); font-size: 0.92rem; }
+.scene-turn button, .scene-switch { border-color: var(--border-subtle); background: var(--bg-elevated); }
+
+[data-heat='clear'] { --heat: var(--heat-clear); }
+[data-heat='open'] { --heat: var(--fill-due); }
+[data-heat='late'] { --heat: var(--fill-late); }
+
+/* The stack of storeys. */
+.stack-plan path { stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.stack-plan[data-live='true'] :is(.storey-wall, .storey-roof) { cursor: pointer; }
+.storey { transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.storey-wall { --side: color-mix(in srgb, var(--heat) 74%, var(--on-bright)); fill: var(--side); stroke: var(--side); stroke-width: 0.5; }
+.storey-roof { fill: var(--heat); stroke: color-mix(in srgb, var(--heat) 60%, var(--bg-canvas)); stroke-width: 0.75; }
+.storey-base { fill: color-mix(in srgb, var(--heat-clear) 82%, var(--bg-canvas)); fill-rule: evenodd; stroke: var(--border-strong); stroke-width: 0.75; }
+.stack-plan [data-away] { opacity: 0.22; }
+.storey[data-chosen] .storey-roof:not([data-away]) { stroke: var(--act); stroke-width: 2.5; }
+
+/* One floor. */
+.plan-floor { fill: var(--bg-canvas); fill-rule: evenodd; stroke: var(--border-strong); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.plan-place { --room: var(--heat-clear); fill: var(--heat, var(--room)); stroke: var(--bg-canvas); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.plan-place:not([data-kind='ROOM']) { --room: var(--plan-shared); }
+.plan-place[data-heat='clear'] { --heat: var(--room); }
+.plan-place[data-kind='CORRIDOR'] { --room: transparent; }
+.plan-place[role='button'] { cursor: pointer; }
+.plan-place[role='button']:hover { fill: color-mix(in srgb, var(--accent) 34%, var(--heat, var(--room))); }
+.plan-place[data-off='true'] { opacity: 0.45; }
+.plan-place[data-away] { opacity: 0.2; }
+.plan-place[data-mine] { stroke: var(--accent); stroke-width: 3; }
+.plan-place[aria-pressed='true'], .plan-place[aria-pressed='true']:hover { fill: var(--act); }
+.plan-place:focus-visible { outline: 0; stroke: var(--accent); stroke-width: 4; }
+.plan-signs text { fill: var(--ink); font: 650 1.7px var(--font-sans); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.plan-signs text[data-kind='ROOM'] { font-size: 1.35px; }
+.plan-signs text[data-heat='open'] { fill: var(--on-bright); }
+.plan-signs text[data-heat='late'] { fill: var(--on-fill); }
+.plan-signs text[data-selected] { fill: var(--act-ink); }
+
+/* What the colours mean. */
+.heat-key { display: flex; flex-wrap: wrap; gap: 2px var(--space-4); color: var(--dim); font-size: 0.92rem; }
+.heat-key li { display: inline-flex; align-items: center; gap: 6px; }
+.heat-key span { width: 14px; height: 14px; border-radius: 3px; background: var(--heat, var(--heat-clear)); }
+.heat-key span[data-mine] { border: 3px solid var(--accent); background: none; }
+
+/* Every floor as a button, top floor first. */
+.floor-list li { border-top: 1px solid var(--border-subtle); }
+.floor-list li:last-child { border-bottom: 1px solid var(--border-subtle); }
+.floor-list button { display: grid; grid-template-columns: 7.5rem auto minmax(0, 1fr); gap: var(--space-3); justify-content: stretch; justify-items: start; width: 100%; min-height: 48px; padding: 0 var(--space-2); border-radius: 0; font-weight: 400; text-align: left; }
+.floor-list strong { font-weight: 650; }
+.floor-list button[aria-current='true'] { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.floor-cells { display: flex; gap: 3px; }
+.floor-cells span { display: grid; place-items: center; width: 34px; height: 26px; border-radius: 4px; background: var(--heat); color: var(--on-bright); font-weight: 700; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.floor-cells [data-heat='late'] { color: var(--on-fill); }
+.floor-list .hint { justify-self: end; text-align: right; }
+
+/* The number on the door, large. */
+.door-plate { display: grid; gap: 2px; justify-items: start; }
+.door-plate strong { font-weight: 800; font-size: clamp(3rem, 14vw, 4.6rem); line-height: 1; letter-spacing: -0.045em; }
+.door-plate span { color: var(--dim); font-weight: 500; font-size: 1.05rem; line-height: 1.35; letter-spacing: 0; }
+
+/* Choosing a room from lists: a change, a staff move. */
+.picker-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: var(--space-3); align-content: start; }
+.picker-fields:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.picker-fields > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.picker-fields label { display: grid; gap: 4px; font-weight: 600; }
+.picker-fields :is(select, p) { font-weight: 400; }

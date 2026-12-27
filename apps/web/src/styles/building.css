@@ -1,0 +1,15 @@
+/* /building: the whole building with its floors beside it, then one floor with the place you picked. */
+.building-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-content: start; padding: var(--space-5) var(--gutter) var(--space-6); }
+.building-split, .building-side, .building-view { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-content: start; min-width: 0; }
+.building-view { gap: var(--space-2); --scene-h: clamp(18rem, 52dvh, 24rem); }
+.building-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.building-fields > :nth-child(n + 3) { grid-column: 1 / -1; }
+.building-fields label { display: grid; gap: 4px; font-weight: 600; }
+.building-page .crumb { padding: 0; }
+.place-tag { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); }
+.place-tag img { border-radius: var(--radius-sm); background: var(--paper); }
+@media (min-width: 1024px) {
+  .building-page { padding-top: 32px; }
+  .building-split { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: var(--space-6); }
+  .building-view { --scene-h: min(66dvh, 42rem); }
+}

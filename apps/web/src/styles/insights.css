@@ -1,0 +1,89 @@
+/* /metrics and /directory. The page frame, facts and figures are in data.css. */
+
+.insights .ladder { overflow: hidden; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--bg-surface); }
+.insights .ladder { display: grid; }
+.insights .ladder .contact { display: grid; gap: 2px; align-content: start; padding: var(--space-3) var(--space-5) var(--space-4); overflow-wrap: anywhere; }
+.insights .ladder .contact + .contact { border-top: 1px solid var(--border-subtle); }
+.insights .ladder h3 { color: var(--dim); font-weight: 600; font-size: 0.95rem; }
+.insights .ladder .badge { justify-self: start; margin-top: 4px; }
+.insights .contact-warn { display: flex; gap: 6px; }
+.insights .contact-warn svg { margin-top: 4px; color: var(--warn); }
+
+/* /directory */
+.dir-find { display: grid; grid-template-columns: minmax(0, 1fr) 7.5rem; gap: var(--space-3); }
+.dir-search > span { position: relative; display: block; }
+.dir-search svg { position: absolute; top: 14px; left: 14px; color: var(--dim); pointer-events: none; }
+.dir-find input, .dir-find select { min-height: 48px; }
+.dir-search input { padding-left: 44px; }
+.dir-chips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.dir-chips button { flex: none; }
+.dir-count { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); min-height: 44px; }
+/* Positioned, so hidden words inside stay with the row and never stretch the page. */
+.dir-row { position: relative; }
+.dir-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); padding: var(--space-4) var(--space-5); overflow-wrap: anywhere; }
+.dir-row > div:not(.actions) { display: grid; gap: 2px; align-content: start; justify-items: start; }
+.dir-row .mono { font-size: 1.25rem; }
+.dir-row .badge { margin-top: 4px; }
+
+.ask { display: grid; gap: var(--space-2); padding: var(--space-4) var(--space-5) var(--space-5); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--bg-surface); scroll-margin-top: var(--space-4); }
+.insights .ask > label { font-size: 1.1rem; }
+.ask > div { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.ask input { flex: 1 1 15rem; min-width: 0; min-height: 52px; padding: 0 var(--space-4); font-size: 1.05rem; }
+.ask button { flex: 1 0 auto; min-height: 52px; padding: 0 var(--space-5); }
+@media (min-width: 700px) {
+  .ask button { flex: none; }
+  .dir-row { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto; gap: var(--space-2) var(--space-5); }
+  .dir-row > .actions { align-content: start; justify-content: flex-end; max-width: 16rem; }
+  .dir-row > .problem { grid-column: 1 / -1; }
+}
+@media (min-width: 1024px) {
+  .dir-row > .actions { max-width: none; }
+  .insights .ladder { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .insights .ladder .contact + .contact { border-top: 0; border-left: 1px solid var(--border-subtle); }
+}
+@media (max-width: 699px) {
+  .dir-row, .insights .ladder .contact { padding-inline: var(--space-4); }
+  .ask { padding: var(--space-3) var(--space-4) var(--space-4); }
+  /* One line of chips that slides, so the results stay in view. */
+  .dir-chips { flex-wrap: nowrap; margin-inline: calc(-1 * var(--space-4)); padding: 5px var(--space-4); overflow-x: auto; scrollbar-width: none; }
+  .dir-row > .actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); }
+  .dir-row > .actions > .ghost { grid-column: 1 / -1; }
+}
+
+/* /metrics: how many, where, and is it getting better. */
+.metrics .page-head p { color: var(--ink); font-weight: 600; font-size: 1.3rem; }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); margin: 0; }
+.tiles > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 2px; padding: var(--space-4); border-radius: var(--radius-lg); background: var(--fill); color: var(--on); }
+.tiles dd { margin: 0; font-weight: 800; font-size: clamp(2.6rem, 11vw, 4.5rem); line-height: 1; letter-spacing: -0.04em; }
+.insights .tiles dt { color: inherit; font-weight: 600; font-size: clamp(0.9rem, 3.6vw, 1.15rem); line-height: 1.25; }
+
+.metrics-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; align-items: start; }
+.where, .month { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); align-content: start; min-width: 0; }
+.where-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.where-list a { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px var(--space-2); align-items: center; padding: var(--space-3) 0; border-bottom: 1px solid var(--border-subtle); color: var(--ink); text-decoration: none; }
+.where-list a:hover .where-name { color: var(--accent); text-decoration: underline; }
+.where-list svg { color: var(--dim); }
+.where-name { font-weight: 650; font-size: 1.1rem; overflow-wrap: anywhere; }
+.where-late { color: var(--danger); font-weight: 650; }
+.where-bar { grid-column: 1 / -1; display: flex; gap: 2px; height: 12px; overflow: hidden; border-radius: 6px; background: var(--bg-sunken); }
+.where-bar i { background: var(--fill-due); }
+.where-bar i[data-heat='late'] { background: var(--fill-late); }
+.where-more { justify-self: start; padding-inline: 0; color: var(--accent); }
+
+.month { padding: var(--space-5); border-radius: var(--radius-lg); background: var(--bg-sunken); }
+.month > p:not(.hint) { font-size: 1.1rem; }
+.month dl { display: grid; gap: var(--space-3); margin: 0; }
+.month dd { margin: 0; display: flex; align-items: center; gap: var(--space-2); font-size: 1.3rem; }
+.month dd i { height: 32px; min-width: 4px; border-radius: 6px; background: var(--series-opened); }
+.month dd i[data-kind='fixed'] { background: var(--series-resolved); }
+
+.metrics-more { border-top: 1px solid var(--border-subtle); }
+.metrics-more dl { max-width: 36rem; margin: 0 0 var(--space-3); }
+.metrics-more dl > div { display: flex; justify-content: space-between; gap: var(--space-4); padding: 10px 0; border-bottom: 1px solid var(--border-subtle); }
+.metrics-more dd { margin: 0; font-weight: 650; text-align: right; }
+@media (min-width: 700px) {
+  .tiles > div { padding: var(--space-5); }
+  .where-head .segmented button { min-width: 5.5rem; }
+}
+@media (max-width: 699px) { .where-head .segmented { width: 100%; } }
+@media (min-width: 1024px) { .metrics-split { grid-template-columns: minmax(0, 1fr) 24rem; } }

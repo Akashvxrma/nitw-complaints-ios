@@ -1,0 +1,49 @@
+/* /my-room: the room, then tabs that say what they hold, then rows that answer "what happened to it?". */
+.mine-tabs button { position: relative; gap: 6px; }
+.mine-count { font-weight: 400; font-variant-numeric: tabular-nums; }
+.mine-panel, .mine-device, .mine-inbox { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-content: start; }
+.mine-device { gap: var(--space-5); }
+.mine-device section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+.mine-row { gap: var(--space-3); padding-block: var(--space-4); }
+.mine-row:focus { outline-offset: -3px; }
+.mine-row :is(h3, h4) { font-size: 1.1rem; line-height: 1.3; overflow-wrap: anywhere; }
+.mine-row :is(h3, h4) a { position: relative; color: inherit; text-decoration-color: var(--border-strong); text-decoration-thickness: 1px; }
+/* A title is one line high; its hit area is a full target. */
+.mine-row :is(h3, h4) a::after { content: ''; position: absolute; inset: -11px 0; }
+.mine-row :is(h3, h4) a:hover { color: var(--accent); text-decoration-color: currentcolor; }
+.mine-meta { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); color: var(--dim); font-size: 0.92rem; }
+.mine-meta .mono { font-weight: 400; overflow-wrap: anywhere; }
+.mine-row > .admin-confirm { grid-column: 1 / -1; }
+.mine-row > div:first-child { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-width: 0; }
+.mine-news { display: flex; align-items: flex-start; gap: var(--space-2); font-weight: 600; }
+.mine-news svg { margin-top: 3px; color: var(--accent); }
+.mine-new { flex: none; padding: 1px 8px; border-radius: var(--radius-sm); background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 0.82rem; line-height: 1.4; }
+.mine-inbox .mine-new { display: inline-block; margin-right: var(--space-2); vertical-align: 2px; }
+.mine-row[data-unread='true'] { background: var(--accent-soft); }
+.mine-inbox .mine-row[data-unread='false'] h3 { font-weight: 400; }
+/* How far along: one bar for each stage reached, in words in the sentence above it. */
+.mine-progress { display: grid; gap: var(--space-2); justify-items: start; }
+.mine-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; width: 100%; }
+.mine-steps i { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 22%, transparent); }
+.mine-steps i[data-done='true'] { background: var(--accent); }
+.mine-late { color: var(--danger); font-weight: 600; }
+.mine-alerts { display: grid; gap: var(--space-2); margin: 0; padding: var(--space-4) 0 0; border: 0; border-top: 1px solid var(--border-subtle); }
+.mine-alerts legend { float: left; padding: 0; font-weight: 600; }
+@media (max-width: 559px) {
+  /* One row: a tab takes the room its words need, and a long count drops under them before anything is cut off. */
+  .mine-tabs button { flex: 1 1 auto; flex-wrap: wrap; gap: 0 4px; min-width: 44px; padding: 4px 2px; font-size: clamp(0.8rem, 3.9vw, 1rem); }
+  .mine-tabs .mine-new { padding: 0 6px; }
+  .mine-alerts .segmented button { padding-inline: var(--space-2); }
+}
+@media (min-width: 700px) {
+  .mine-tabs, .mine-alerts .segmented { justify-self: start; }
+  .mine-tabs button { padding: 0 var(--space-4); }
+  .mine-row { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-5); align-items: center; }
+  .mine-row > .mine-meta { grid-column: 1 / -1; }
+  .mine-progress { width: 13rem; }
+}
+
+/* The number on the door, large: here and on the confirm step of /register. */
+.room-change { padding-top: var(--space-4); border-top: 1px solid var(--border-subtle); }
+.room-change h2 { font-size: 1.1rem; }
+.room-top { max-width: 36rem; }

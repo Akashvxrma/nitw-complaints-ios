@@ -1,0 +1,80 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // A bare `wrangler deploy` can never replace the production Worker: different name, and the all-zero D1 id fails the deploy.
+  "name": "nitw-complaints-api-local",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // FR-24 SLA sweep, outbound notification retries and the 08:00 IST daily digest.
+  "triggers": { "crons": ["*/15 * * * *"] },
+  // Top level = LOCAL DEVELOPMENT ONLY (`wrangler dev`). Deploy only with `--env staging` or `--env production`:
+  // wrangler does not inherit `vars` or bindings into an env, so those blocks below are complete on their own.
+  "vars": {
+    "ENVIRONMENT": "development",
+    "ALLOWED_ORIGINS": "http://localhost:5173",
+    // Local only: enables POST /api/auth/dev-login and skips Turnstile. Config rejects it unless ENVIRONMENT=development.
+    "DEV_AUTH_BYPASS": "true",
+    // FR-17/18. "stub" is the deterministic local adapter; outside development it never fakes a photo analysis.
+    "AI_PROVIDER": "stub"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "nitw-complaints",
+      // Local only. The deployable ids live in env.staging / env.production.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Evidence photos and video. Local dev simulates it.
+  "r2_buckets": [{ "binding": "MEDIA_BUCKET", "bucket_name": "nitw-complaints-media" }],
+  "env": {
+    "staging": {
+      "name": "nitw-complaints-staging",
+      // The web app is served by this same Worker, so one address does it all and the sign-in cookie stays first-party.
+      // Build apps/web first (VITE_API_URL = this address).
+      "assets": { "directory": "../web/dist", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*", "/health", "/ready"] },
+      "vars": {
+        "ENVIRONMENT": "staging",
+        // OPS INPUT: this Worker's own https address. Never localhost.
+        "ALLOWED_ORIGINS": "https://complaints-staging.nitw.example",
+        "DEV_AUTH_BYPASS": "false",
+        "AI_PROVIDER": "gemini"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "nitw-complaints-staging",
+          // OPS INPUT: id from `wrangler d1 create nitw-complaints-staging`.
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "migrations_dir": "migrations"
+        }
+      ],
+      // OPS INPUT: `wrangler r2 bucket create nitw-complaints-media-staging`.
+      "r2_buckets": [{ "binding": "MEDIA_BUCKET", "bucket_name": "nitw-complaints-media-staging" }]
+    },
+    "production": {
+      "name": "nitw-complaints",
+      // The web app is served by this same Worker, so one address does it all and the sign-in cookie stays first-party.
+      // Build apps/web first (VITE_API_URL = this address).
+      "assets": { "directory": "../web/dist", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*", "/health", "/ready"] },
+      "vars": {
+        "ENVIRONMENT": "production",
+        // OPS INPUT: this Worker's own https address (add a custom domain here too). Never localhost.
+        "ALLOWED_ORIGINS": "https://complaints.nitw.example",
+        "DEV_AUTH_BYPASS": "false",
+        "AI_PROVIDER": "gemini"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "nitw-complaints",
+          // OPS INPUT: id from `wrangler d1 create nitw-complaints` (or `wrangler d1 list`). The all-zero placeholder fails the deploy.
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "migrations_dir": "migrations"
+        }
+      ],
+      // OPS INPUT: `wrangler r2 bucket create nitw-complaints-media`.
+      "r2_buckets": [{ "binding": "MEDIA_BUCKET", "bucket_name": "nitw-complaints-media" }]
+    }
+  }
+}

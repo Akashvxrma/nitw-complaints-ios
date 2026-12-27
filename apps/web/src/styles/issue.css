@@ -1,0 +1,139 @@
+/* /i/:issueId. Phones: one stack in source order, the community act pinned at the foot. From 1024px: where it stands and
+   the story at the left; what you can do, where it is and who holds it in a column at the right. */
+.ticket-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); align-content: start; padding: var(--space-5) var(--gutter) var(--space-6); }
+.ticket-page label { display: grid; gap: 4px; font-weight: 600; }
+.ticket-page label.check { display: flex; gap: 10px; font-weight: 400; }
+.ticket-page label.button { display: inline-flex; gap: var(--space-2); }
+
+.ticket-head { display: grid; gap: var(--space-2); }
+.ticket-head h1, .ticket-head p { overflow-wrap: anywhere; }
+.ticket-head h1 { max-width: 24ch; }
+.ticket-lead .strip { gap: var(--space-2); }
+.ticket-place { display: flex; gap: 6px; font-size: 1.1rem; }
+.ticket-place svg { flex: none; margin-top: 4px; color: var(--dim); }
+.ticket-id { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--space-3); }
+.merged { margin-top: var(--space-2); padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); background: var(--accent-soft); }
+
+/* Everything someone comes back to check, in one block: status, deadline, progress, what comes next. */
+.ticket-lead { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); align-content: start; }
+.ticket-lead .badge { background: var(--bg-surface); }
+.ticket-lead > p:last-child { max-width: 62ch; }
+.ticket-lead .route > li { border-top-color: color-mix(in srgb, var(--accent) 28%, var(--bg-surface)); }
+.ticket-lead .route > li[data-done='true'] { border-color: var(--accent); }
+
+.ticket-now, .ticket-more, .ticket-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); align-content: start; min-width: 0; }
+.ticket-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--space-2); }
+.ticket-tools > * { padding-inline: var(--space-2); }
+.ticket-tools .share-link { grid-column: 1 / -1; padding: 0; overflow-wrap: anywhere; }
+
+.ticket-act { gap: var(--space-4); }
+.community, .community form, .flagging, .flag-form { display: grid; gap: var(--space-3); }
+.resolver-title { display: flex; align-items: center; gap: var(--space-2); }
+.verify-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.verify-buttons button { padding: 0 var(--space-2); }
+/* In the bar the name choice sits beside the button; a pair of buttons, or a failure, takes a row of its own. */
+.ticket-bar { flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); }
+.ticket-bar label.check { flex: none; gap: 6px; font-size: 0.95rem; }
+.ticket-bar > .verify-buttons { flex: 1 0 100%; }
+.ticket-bar > .problem { flex: 1 0 100%; order: -1; padding-bottom: var(--space-2); }
+/* What gets the focus is never left under the bar. */
+main:has(> .ticket-bar) { scroll-padding-bottom: 9rem; }
+
+/* A folded part: its title, and the gist under it. */
+.ticket-fold { display: block; padding-block: 0; }
+.ticket-fold > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 72px; padding-block: var(--space-3); list-style: none; cursor: pointer; }
+.ticket-fold > summary::-webkit-details-marker { display: none; }
+.ticket-fold > summary > span { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.ticket-fold > summary svg { flex: none; color: var(--accent); }
+.ticket-fold[open] > summary svg { transform: rotate(180deg); }
+.ticket-fold > .stack { padding-bottom: var(--space-4); }
+.ticket-page [aria-invalid='true'] { border-color: var(--danger); box-shadow: 0 0 0 1px var(--danger); }
+
+.progress small { display: block; color: var(--dim); font-weight: 400; font-size: 0.875rem; }
+
+/* Evidence: whole photos on a neutral ground, never taller than most of the window. */
+.evidence { display: grid; gap: var(--space-3); }
+.prints-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: var(--space-2); }
+.print { position: relative; overflow: hidden; border-radius: var(--radius-lg); background: var(--bg-sunken); }
+.print a { display: block; }
+.print a:focus-visible { outline-offset: -3px; }
+.print img, .print video { display: block; width: 100%; height: auto; max-height: 60dvh; object-fit: contain; }
+.prints-row .print img, .prints-row .print video { height: 10rem; }
+.print figcaption, .compare-tag { position: absolute; top: 10px; left: 10px; padding: 2px 9px; border-radius: var(--radius-sm); background: var(--photo-tag); color: var(--photo-ink); font-weight: 600; font-size: 0.82rem; pointer-events: none; }
+.evidence-empty { display: grid; gap: var(--space-3); justify-items: start; }
+
+.compare-ground { overflow: hidden; border-radius: var(--radius-lg); background: var(--bg-sunken); }
+.compare { position: relative; width: min(100%, calc(60dvh * var(--ratio))); aspect-ratio: var(--ratio); margin-inline: auto; overflow: hidden; background: var(--photo-ground); touch-action: pan-y; }
+.compare img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.compare-before { clip-path: inset(0 calc(100% - var(--split)) 0 0); }
+.compare::after { content: ''; position: absolute; inset: 0 auto 0 var(--split); width: 3px; margin-left: -1.5px; background: var(--photo-ink); box-shadow: 0 0 0 1px var(--photo-tag); pointer-events: none; }
+.compare-handle { position: absolute; top: 50%; left: var(--split); z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--photo-ink); color: var(--on-bright); transform: translate(-50%, -50%); pointer-events: none; }
+.compare-tag[data-side='after'] { left: auto; right: 10px; }
+.compare input { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+.compare-ground:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.about-text { max-width: 68ch; overflow-wrap: anywhere; white-space: pre-line; }
+.ticket-facts { display: grid; grid-template-columns: minmax(5.5rem, auto) minmax(0, 1fr); gap: var(--space-2) var(--space-4); margin: 0; padding-top: var(--space-3); border-top: 1px solid var(--border-subtle); }
+.ticket-facts dt { color: var(--dim); }
+.ticket-facts dd { margin: 0; overflow-wrap: anywhere; }
+
+/* What happened, newest first. Status colours repeat the words beside them. */
+.timeline { display: grid; }
+.timeline > li { position: relative; padding: 4px 0 var(--space-5) 48px; }
+.timeline > li:last-child { padding-bottom: 0; }
+.timeline > li:not(:last-child)::before { content: ''; position: absolute; top: 34px; bottom: -2px; left: 15px; width: 2px; background: var(--border-subtle); }
+.timeline-mark { position: absolute; top: 0; left: 0; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: color-mix(in srgb, var(--tone, var(--dim)) 14%, var(--bg-surface)); color: var(--tone, var(--dim)); }
+.timeline > li:first-child strong { font-size: 1.1rem; }
+.timeline p, .said p { max-width: 68ch; overflow-wrap: anywhere; }
+.timeline-by { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); color: var(--dim); font-size: 0.92rem; }
+.said > li { padding-block: var(--space-3); border-top: 1px solid var(--border-subtle); }
+.said > li:last-child { padding-bottom: 0; }
+
+.flagging { justify-items: start; }
+.flagging > button { margin-left: calc(-1 * var(--space-4)); color: var(--dim); }
+.flag-form { justify-self: stretch; max-width: 34rem; }
+.flag-form > button { justify-self: start; }
+
+/* FR-24 ladder, filled as far as the issue has escalated. */
+.rungs li { position: relative; padding: 6px 0 6px 28px; color: var(--dim); }
+.rungs li::before { content: ''; position: absolute; top: 50%; left: 2px; z-index: 1; width: 14px; height: 14px; border: 3px solid var(--border-strong); border-radius: 50%; background: var(--bg-surface); transform: translateY(-50%); }
+.rungs li::after { content: ''; position: absolute; top: 0; bottom: 0; left: 8px; width: 2px; background: var(--border-subtle); }
+.rungs li:first-child::after { top: 50%; }
+.rungs li:last-child::after { bottom: 50%; }
+.rungs li[data-reached='true'] { color: var(--ink); }
+.rungs li[data-reached='true']::before { border-color: var(--accent); }
+.rungs li[aria-current='step'] { font-weight: 600; }
+.rungs li[aria-current='step']::before { background: var(--accent); }
+
+/* The tag card follows the theme; the placard inside it is always paper. */
+.qr-tag:not(details), .qr-tag > .stack { grid-template-columns: minmax(0, 1fr) auto; }
+.qr-tag > h2 { grid-column: 1 / -1; }
+.qr-copy { display: grid; gap: var(--space-2); align-content: start; }
+.qr-tag img { width: 100px; height: auto; border-radius: var(--radius-sm); background: var(--paper); }
+.qr-id { font-size: 0.95rem; overflow-wrap: anywhere; }
+.qr-get { grid-column: 1 / -1; }
+
+.not-found { display: grid; gap: var(--space-3); justify-items: start; max-width: 40rem; }
+.not-found > svg { color: var(--dim); }
+.not-found code { font: 600 1em var(--font-sans); overflow-wrap: anywhere; }
+
+@media (max-width: 1023px) {
+  .print img, .print video { max-height: 44dvh; }
+}
+@media (min-width: 1024px) {
+  /* The last row takes the slack, so nothing opens up between the parts beside a long right column. */
+  .ticket { grid-template: 'head column' auto 'lead column' auto 'photo column' auto 'more column' 1fr / minmax(0, 1fr) minmax(20rem, 25rem); column-gap: var(--space-6); }
+  .ticket-head { grid-area: head; }
+  .ticket-lead { grid-area: lead; }
+  .ticket-photo { grid-area: photo; }
+  .ticket-more { grid-area: more; }
+  .ticket-column { grid-area: column; display: grid; gap: var(--space-5); align-content: start; min-width: 0; }
+}
+@media print {
+  .ticket, .ticket-column, .ticket-side { display: block; }
+  .ticket > :not(.ticket-column, .ticket-side), .ticket-now, .ticket-side > :not(.qr-tag), .qr-tag > :is(h2, summary), .qr-get, .qr-copy, .ticket-bar { display: none !important; }
+  /* The tag prints even while it is folded on a phone. */
+  .qr-tag::details-content { content-visibility: visible; block-size: auto; }
+  .qr-tag, .qr-tag > .stack { display: block; border: 0; background: var(--paper); }
+  .qr-tag img { width: 100mm; margin: 0 auto; display: block; }
+}

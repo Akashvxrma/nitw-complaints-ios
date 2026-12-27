@@ -1,13 +1,14 @@
 node_modules/
-.expo/
 dist/
-/android/
-/ios/
+.wrangler/
+.dev.vars
 .env
 .env.*
 !.env.example
+*.tsbuildinfo
 *.jks
 *.keystore
+keystore.properties
 *.p8
 *.p12
 *.mobileprovision

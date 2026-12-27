@@ -1,0 +1,26 @@
+/* /register: one question on a screen, then what it commits you to. */
+.register { display: flex; flex-direction: column; gap: var(--space-5); width: 100%; max-width: 44rem; min-height: 100%; margin-inline: auto; padding: var(--space-5) var(--gutter) 0; }
+.register .crumb { justify-self: start; padding: 0; }
+.big-choices { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding-bottom: var(--space-6); }
+.big-choices[data-size='small'] { grid-template-columns: repeat(auto-fill, minmax(6.6rem, 1fr)); gap: var(--space-2); }
+.big-choices li { display: grid; }
+.big-choices button { display: grid; gap: 2px; align-content: center; justify-items: start; min-height: 76px; padding: var(--space-3) var(--space-5); border-radius: var(--radius-lg); text-align: left; }
+.big-choices strong { font-weight: 700; font-size: 1.5rem; line-height: 1.2; }
+.big-choices .hint { font-weight: 400; font-size: 0.9rem; }
+.big-choices[data-size='small'] button { justify-items: center; min-height: 64px; padding: var(--space-2) 4px; text-align: center; }
+.big-choices[data-size='small'] strong { font-size: 1.05rem; }
+.big-choices button:hover:not(:disabled) { border-color: var(--accent); }
+.big-choices button[aria-pressed='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.register h1:focus { outline: 0; }
+.register-foot { position: sticky; bottom: 0; z-index: 3; display: flex; gap: var(--space-3); margin: auto calc(var(--gutter) * -1) 0; padding: var(--space-3) var(--gutter); border-top: 1px solid var(--border-subtle); background: var(--bg-canvas); }
+.register-foot button { min-height: 52px; }
+.register-foot .primary { flex: 1; }
+.register-terms { max-width: 60ch; }
+@media (min-width: 1024px) { .register-foot { margin-top: 0; } }
+@media (max-height: 520px) { .register-foot { position: static; } }
+@media (min-width: 700px) {
+  /* As on the feed: a column with its own width keeps a plain gutter. */
+  .register { --gutter: var(--space-5); }
+  .register-foot { margin-inline: 0; padding-inline: 0; }
+  .register-foot .primary { flex: 0 1 20rem; }
+}
