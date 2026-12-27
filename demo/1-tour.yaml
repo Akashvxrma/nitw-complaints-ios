@@ -18,7 +18,7 @@ appId: io.github.akashvxrma.nitwcomplaints
 - extendedWaitUntil: { visible: 'Choose a floor to open it up.*', timeout: 30000 }
 - waitForAnimationToEnd: { timeout: 10000 }
 - takeScreenshot: 04-building-3d
-- scrollUntilVisible: { element: 'Floor 6.*', direction: DOWN }
+- scrollUntilVisible: { element: 'Floor 6.*', direction: DOWN, centerElement: true }
 - tapOn: 'Floor 6.*'
 - extendedWaitUntil: { visible: '2 open here.*', timeout: 30000 }
 - waitForAnimationToEnd: { timeout: 10000 }

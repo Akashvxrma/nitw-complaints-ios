@@ -40,6 +40,7 @@ jobs:
           for _ in $(seq 120); do curl -s -o /dev/null http://localhost:8787 && exit 0; sleep 1; done; exit 1
       - name: Start the simulator
         run: |
+          sudo systemsetup -settimezone Asia/Kolkata || true
           ditto -x -k "$RUNNER_TEMP/app/HostelComplaints-simulator.zip" "$RUNNER_TEMP/app"
           device=$(xcrun simctl list devices available --json | jq -r '[.devices[][] | select(.name == "iPhone 17")][-1].udid')
           xcrun simctl boot "$device"
@@ -57,6 +58,15 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: demo
-          path: ${{ runner.temp }}/out
+          name: photos-and-logs
+          path: |
+            ${{ runner.temp }}/out/*
+            !${{ runner.temp }}/out/*.mp4
+            !${{ runner.temp }}/out/debug
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: videos
+          path: ${{ runner.temp }}/out/*.mp4
           retention-days: 14
