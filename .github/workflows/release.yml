@@ -1,0 +1,34 @@
+# Publishes the newest demonstration app from CI, with the videos in docs/media, as a pre-release that does not expire.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Name of the release, such as v0.1.0-demo
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=ios-simulator-app&per_page=1" --jq '.artifacts[0].workflow_run.id')
+          gh run download "$run" --name ios-simulator-app --dir app
+          mv app/HostelComplaints-simulator.zip .
+          sha256sum HostelComplaints-simulator.zip
+          printf '%s\n' 'A demonstration build of the iPhone app, with sample accounts and made-up data. It runs only in the iPhone simulator on an Apple silicon Mac, not on a real iPhone. It needs `pnpm demo` running on the computer.' '' 'How to show it: [docs/DEMO.md](../../blob/main/docs/DEMO.md). It is an unofficial student project and is not ready for real users.' > notes.md
+          gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --title "$TAG" --notes-file notes.md HostelComplaints-simulator.zip docs/media/presentation.mp4 docs/media/demo.mp4
