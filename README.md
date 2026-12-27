@@ -6,6 +6,21 @@ Capacitor 9. [PLAN.md](PLAN.md) explains how it is put together.
 
 **This is an unofficial student project. It is not run or endorsed by NIT Warangal.**
 
+[![CI](https://github.com/Akashvxrma/nitw-complaints-ios/actions/workflows/ci.yml/badge.svg)](https://github.com/Akashvxrma/nitw-complaints-ios/actions/workflows/ci.yml)
+
+**Status: demonstration.** It has run on an iPhone simulator only, not yet on a real phone, and there is no hosted API, so it is not ready for real users. See [Known limits](#known-limits).
+
+There is also an [Android app](https://github.com/Akashvxrma/nitw-complaints-android). The website and the API are in [nitw-complaints-app](https://github.com/Akashvxrma/nitw-complaints-app).
+
+## What it does
+
+- **Report** a problem with a photo and its exact place. Faces the phone finds are blurred before the photo leaves it, and the sender checks the picture.
+- **Follow** it: everyone in the hostel sees what is broken, can upvote it, and sees how late the repair is.
+- **Look around** the hostel in 3D and open a floor to see its problems.
+- **Staff** get one queue, most urgent first. Late work goes up to the warden, then the chief warden.
+
+Ragging and harassment do not belong here. Those go to the anti-ragging committee and the Internal Complaints Committee.
+
 <!-- media -->
 ## See it
 
@@ -53,16 +68,16 @@ Debug builds may use plain `http` to `localhost`. Release builds accept `https` 
 
 ### Without building it yourself
 
-Every push to `main` that changes more than documents builds an app for the simulator on Apple silicon Macs. It is kept for 14 days and
-still needs `pnpm demo` running. Start a simulator, then:
+Download `HostelComplaints-simulator.zip` from the [releases](https://github.com/Akashvxrma/nitw-complaints-ios/releases). It runs in the
+simulator on Apple silicon Macs and still needs `pnpm demo` running. Start a simulator, then:
 
 ```bash
-gh run list --workflow ci.yml --branch main
-gh run download <run-id> --name ios-simulator-app
 ditto -x -k HostelComplaints-simulator.zip .
 xcrun simctl install booted App.app
 xcrun simctl launch booted io.github.akashvxrma.nitwcomplaints
 ```
+
+CI also builds this app after pushes to `main` that change more than documents. It is kept for 14 days, and downloading it needs a GitHub account.
 
 This build cannot be installed on a real iPhone.
 
@@ -99,6 +114,8 @@ team, change it in Xcode and do not commit the change. Never commit certificates
 - There is no hosted API yet, so the app works only against one running on your Mac, in the simulator.
 - TestFlight and the App Store need the paid Apple Developer Program.
 - The Turnstile bot check does not run inside the iPhone app. Against an API that requires it, signing in and reporting will not work yet.
+- No build has been tested on a real iPhone. The camera, QR scanning, face blurring on a real photo and offline sending are unchecked.
+- There has been no independent security review.
 - iPhone only, portrait only, iOS 16 or later.
 
 ## Icon and launch screen
