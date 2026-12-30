@@ -31,6 +31,7 @@ export function securityHeaders(apiUrl: string | undefined): Record<string, stri
   };
   return {
     'Content-Security-Policy': serialize(csp),
+    'Strict-Transport-Security': 'max-age=31536000',
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'strict-origin-when-cross-origin',

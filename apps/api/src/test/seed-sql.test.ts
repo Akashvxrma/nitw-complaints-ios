@@ -1,14 +1,18 @@
 // Blocker 4: the remote seed is plain SQL; applying it twice leaves the same rows.
 import type { D1Database } from '@cloudflare/workers-types';
 import { findPlace, PLACES } from '@complaints/shared/hostels';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { renderSeedSql } from '../../scripts/seed-sql';
 import { inline, sqlLiteral } from '../../scripts/sql-render';
 import { DEMO_ISSUES } from '../../scripts/demo-data';
 import { assertDemoAllowed, seedDemo } from '../../scripts/demo-seed';
+import { LADDER, SERVICES } from '../features/sla/contacts-data';
 import { findPlaceNow } from '../shared/db/place-rows';
 import { createTestDb } from './d1';
 import { testSecrets } from './env';
+
+// Thousands of rows: 5 s is too short on a busy machine.
+vi.setConfig({ testTimeout: 30_000 });
 
 let test: Awaited<ReturnType<typeof createTestDb>>;
 beforeAll(async () => (test = await createTestDb({ seeded: false })));
@@ -43,7 +47,7 @@ describe('seed.ts --sql', () => {
     expect(Math.max(...sql.split(';\n').map((s) => s.length))).toBeLessThan(100_000);
     await apply(test.db, sql);
     const first = await counts(test.db);
-    expect(first).toEqual({ hostels: 2, places: PLACES.length, contacts: 11 }); // 2 ladders of 4, and 3 national helplines
+    expect(first).toEqual({ hostels: 2, places: PLACES.length, contacts: LADDER.length + SERVICES.length });
     const stored = await test.db.prepare("SELECT id, hostel_code AS hostelCode, block, floor, kind, label, beds FROM places WHERE id = 'K18-B-08-R20'").first();
     expect(stored).toEqual(findPlace('K18-B-08-R20'));
     await test.db.prepare("UPDATE escalation_contacts SET email = 'real@nitw.ac.in', verified_at = 1 WHERE id = 'seed:K18:4'").run();

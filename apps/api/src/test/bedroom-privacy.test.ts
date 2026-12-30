@@ -144,7 +144,7 @@ describe('anonymity and time', () => {
     expect((await detailFor(neighbour)).place.exact).toBe(true);
   });
 
-  it('a merge between two bedrooms, or into a shared place, tells nobody which rooms', async () => {
+  it('a merge of a bedroom into a shared place tells nobody which room', async () => {
     const a = await makeUser(w.env, 'STUDENT', { room: 'K18-B-06-R17' });
     const reader = await makeUser(w.env, 'STUDENT', { room: 'K18-B-06-R30' });
     const source = await fileIssue(w.env, a, { placeId: 'K18-B-06-R17', category: 'WIFI_NETWORK', title: 'No wifi in B6-17', description: 'B6-17 has none' });

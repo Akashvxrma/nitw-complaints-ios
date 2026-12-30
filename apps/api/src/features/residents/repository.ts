@@ -11,7 +11,7 @@ const PEOPLE = `SELECT u.id AS userId, u.display_name AS displayName, u.role, ${
 const LEFT_HERE = `r.user_id IS NULL AND EXISTS (SELECT 1 FROM room_assignments a JOIN places q ON q.id = a.from_place_id
   WHERE a.user_id = u.id AND q.hostel_code IN (SELECT value FROM json_each(?1)))`;
 
-export const findPerson = (db: D1Database, id: string) => db.prepare(`${PEOPLE} WHERE u.id = ?`).bind(id).first<PersonRow>();
+export const findPerson = (db: D1Database, id: string) => db.prepare(`${PEOPLE} WHERE u.id = ? AND u.closed_at IS NULL`).bind(id).first<PersonRow>();
 
 export type SearchBy = { emailHash: string } | { text: string };
 
@@ -21,10 +21,10 @@ export async function searchPeople(db: D1Database, hostels: HostelCode[], by: Se
   const inScope = 'p.hostel_code IN (SELECT value FROM json_each(?1))';
   const stmt =
     'emailHash' in by
-      ? db.prepare(`${PEOPLE} WHERE u.email_hash = ?2 AND (${inScope} OR (r.user_id IS NULL AND u.role = 'STUDENT')) LIMIT ?3`).bind(scope, by.emailHash, limit)
+      ? db.prepare(`${PEOPLE} WHERE u.closed_at IS NULL AND u.email_hash = ?2 AND (${inScope} OR (r.user_id IS NULL AND u.role = 'STUDENT')) LIMIT ?3`).bind(scope, by.emailHash, limit)
       : db
           .prepare(
-            `${PEOPLE} WHERE (instr(lower(u.display_name), lower(?2)) > 0 OR lower(COALESCE(o.label, p.label)) = lower(?2))
+            `${PEOPLE} WHERE u.closed_at IS NULL AND (instr(lower(u.display_name), lower(?2)) > 0 OR lower(COALESCE(o.label, p.label)) = lower(?2))
              AND (${inScope} OR (${LEFT_HERE})) ORDER BY u.display_name, u.id LIMIT ?3`,
           )
           .bind(scope, by.text, limit);

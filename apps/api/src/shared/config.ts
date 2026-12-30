@@ -60,6 +60,8 @@ const envSchema = z
   })
   .superRefine((env, ctx) => {
     if (env.ENVIRONMENT === 'development') return;
+    // Left as published in wrangler.jsonc, every sign-in would be refused while the health checks stay green.
+    if (env.ALLOWED_ORIGINS.some((o) => new URL(o).hostname.endsWith('.example'))) ctx.addIssue({ code: 'custom', path: ['ALLOWED_ORIGINS'], message: 'Placeholder address: use the real one' });
     for (const [key, isSample] of Object.entries(SAMPLE_SECRETS) as [keyof typeof SAMPLE_SECRETS, (v: string) => boolean][]) {
       if (isSample(env[key])) ctx.addIssue({ code: 'custom', path: [key], message: 'Sample value: generate a real secret' });
     }

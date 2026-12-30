@@ -17,6 +17,8 @@ There is also an [Android app](https://github.com/Akashvxrma/nitw-complaints-and
 - **Report** a problem with a photo and its exact place. Faces the phone finds are blurred before the photo leaves it, and the sender checks the picture.
 - **Follow** it: everyone in the hostel sees what is broken, can upvote it, and sees how late the repair is.
 - **Look around** the hostel in 3D and open a floor to see its problems.
+- **Call** the right office: the institute's published hostel, security and health contacts, and the national helplines.
+- **Leave**: anyone can delete their account inside the app.
 - **Staff** get one queue, most urgent first. Late work goes up to the warden, then the chief warden.
 
 Ragging and harassment do not belong here. Those go to the anti-ragging committee and the Internal Complaints Committee.
@@ -115,6 +117,7 @@ team, change it in Xcode and do not commit the change. Never commit certificates
 - TestFlight and the App Store need the paid Apple Developer Program.
 - The Turnstile bot check does not run inside the iPhone app. Against an API that requires it, signing in and reporting will not work yet.
 - No build has been tested on a real iPhone. The camera, QR scanning, face blurring on a real photo and offline sending are unchecked.
+- The contacts come from public NITW pages ([sources](docs/contact-sources.md)). The offices have not confirmed them yet.
 - There has been no independent security review.
 - iPhone only, portrait only, iOS 16 or later.
 

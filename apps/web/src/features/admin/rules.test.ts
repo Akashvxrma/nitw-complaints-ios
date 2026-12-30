@@ -1,8 +1,10 @@
-import type { AdminUser } from '@complaints/shared';
+import type { AdminUser, PlaceView } from '@complaints/shared';
 import { describe, expect, it } from 'vitest';
 import { mergeProblem, rolePlan } from './rules';
 
-const live = (publicId: string) => ({ publicId, status: 'Open', moderationState: 'published', mergedIntoPublicId: null }) as const;
+const shared: PlaceView = { hostelCode: 'K18', block: 'A', floor: 3, kind: 'WASHROOM', label: 'Washroom', placeId: 'K18-A-03-W1', exact: true };
+const live = (publicId: string, place = shared) => ({ publicId, status: 'Open', moderationState: 'published', mergedIntoPublicId: null, place }) as const;
+const room = (n: number): PlaceView => ({ ...shared, kind: 'ROOM', placeId: `K18-A-03-R${n}` });
 
 describe('mergeProblem', () => {
   it('allows two live reports and names what stops the rest', () => {
@@ -11,6 +13,10 @@ describe('mergeProblem', () => {
     expect(mergeProblem(live('A'), { ...live('B'), mergedIntoPublicId: 'C' })).toContain('Keep that one');
     expect(mergeProblem(live('A'), { ...live('B'), status: 'Archived' })).toContain('archived');
     expect(mergeProblem({ ...live('A'), moderationState: 'flagged' }, live('B'))).toContain('flags');
+    expect(mergeProblem({ ...live('A'), status: 'Archived' }, live('B'))).toContain('nothing to merge');
+    expect(mergeProblem(live('A', room(1)), live('B', room(2)))).toContain('same room');
+    expect(mergeProblem(live('A', room(1)), live('B', room(1)))).toBeNull();
+    expect(mergeProblem(live('A', room(1)), live('B'))).toBeNull();
   });
   it('lets a flagged report be kept, as the API does', () => expect(mergeProblem(live('A'), { ...live('B'), moderationState: 'flagged' })).toBeNull());
 });

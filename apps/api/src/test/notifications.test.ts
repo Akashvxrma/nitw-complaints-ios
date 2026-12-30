@@ -137,6 +137,14 @@ describe('inbox and my-reports', () => {
     expect(await noticesFor(world, outsider.id)).toEqual([]);
   });
 
+  it('drops the title of a complaint once it is taken down', async () => {
+    const { publicId, student } = await water(world, { title: 'Abusive title' });
+    await resolve(world, publicId);
+    expect((await inbox(student)).unread).toBe(1);
+    await world.test.db.prepare("UPDATE issues SET moderation_state = 'rejected' WHERE public_id = ?").bind(publicId).run();
+    expect(await inbox(student)).toMatchObject({ unread: 0, items: [] });
+  });
+
   it('marks only your own notification read', async () => {
     const { publicId, student } = await water(world);
     await resolve(world, publicId);

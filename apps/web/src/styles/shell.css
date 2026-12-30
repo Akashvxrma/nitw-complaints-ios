@@ -29,6 +29,9 @@
 .menu li a[aria-current='page'] svg { color: inherit; }
 .menu-account { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) 10px 0; border-top: 1px solid var(--border-subtle); }
 .menu-account p { min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
+.menu-legal { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); padding: 0 10px; }
+.menu-legal a { display: inline-flex; align-items: center; min-height: 44px; }
+#content:focus-visible { outline: none; }
 
 .count-badge { min-width: 20px; padding: 0 5px; border-radius: 10px; background: var(--ink); color: var(--bg-canvas); font-weight: 700; font-size: 0.8rem; line-height: 20px; font-variant-numeric: tabular-nums; text-align: center; }
 .primary .count-badge { background: var(--act-ink); color: var(--act); }

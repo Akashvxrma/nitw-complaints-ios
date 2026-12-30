@@ -3,8 +3,10 @@
 import { VERIFY, type IssueStatus } from '@complaints/shared';
 import type { Config } from '../../shared/config';
 import { findContact, mailable } from '../../shared/db/contacts';
+import { officeAlertStatement } from '../../shared/db/office-alerts';
 import { escalationLogStatement, notifyStatement, type Audience } from '../../shared/db/notify';
 import { logger } from '../../shared/logger';
+import { deliverOfficeAlerts } from '../notifications/office-delivery';
 import { notificationSender } from '../notifications/sender';
 import type { Alerts } from './repository';
 
@@ -23,7 +25,7 @@ export function statusAlerts(config: Config, issue: Subject, to: IssueStatus, no
   ];
 }
 
-/** Tier 2 is alerted on a reopen, Tier 3 from the third one. `send` goes out only after the batch lands. */
+/** Tier 2 is alerted on a reopen, Tier 3 from the third one. `send` runs after the batch lands; what it cannot deliver is retried by the deadline check. */
 export async function reopenAlerts(config: Config, issue: Subject, now: number) {
   const chronic = issue.reopenCount + 1 >= VERIFY.chronicAt;
   const tier = chronic ? 3 : 2;
@@ -37,19 +39,11 @@ export async function reopenAlerts(config: Config, issue: Subject, now: number) 
     now,
   };
   const sender = notificationSender(config);
-  const email = mailable(contact);
   const audiences: Audience[] = ['RESOLVERS', 'WARDENS', 'WATCHERS'];
   const alerts: Alerts = (guard) => [
     ...(contact ? [escalationLogStatement(config.DB, { issueId: issue.id, contactId: contact.id, tier, channel: sender.channel, triggeredBy: 'AUTO_SLA', now }, guard)] : []),
+    ...(contact && mailable(contact) ? [officeAlertStatement(config.DB, { contactId: contact.id, type: notice.type, title: notice.title, body: notice.body, now }, guard)] : []),
     notifyStatement(config.DB, audiences, notice, guard),
   ];
-  const send = async () => {
-    if (!email) return;
-    try {
-      await sender.send({ type: notice.type, title: notice.title, body: notice.body, officeEmails: [email] });
-    } catch (error) {
-      logger.error('reopen alert send failed', { issue: issue.publicId, error: String(error) });
-    }
-  };
-  return { alerts, send };
+  return { alerts, send: () => deliverOfficeAlerts(config, sender) };
 }

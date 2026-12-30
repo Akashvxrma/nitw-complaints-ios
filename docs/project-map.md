@@ -24,7 +24,7 @@ Features are `features/<name>/{routes,service,repository}.ts`, mounted in `app.t
 
 | Feature | Does |
 |---|---|
-| `auth` | Google sign-in, sessions, local developer sign-in |
+| `auth`, `account` | Google sign-in, sessions, local developer sign-in; deleting an account |
 | `residence` | register once, one own room change |
 | `residents`, `admin-users` | staff moves, search, roles |
 | `hostels` | places, free beds, corrections to door numbers and beds |
@@ -32,6 +32,10 @@ Features are `features/<name>/{routes,service,repository}.ts`, mounted in `app.t
 | `feed` | Hot, New and Top for one hostel |
 | `lifecycle`, `triage`, `merge`, `sla` | status changes, work queue, duplicates, deadlines and escalation |
 | `moderation`, `notifications`, `directory`, `ai`, `health` | flags, inbox and email, contacts, photo suggestions, health |
+
+`shared/db/office-alerts.ts` holds the emails owed to offices, `features/notifications/office-delivery.ts` sends them, and
+`features/uploads/orphans.ts` clears unused files. `features/sla/scheduled.ts` runs all of it. `features/sla/contacts-data.ts` is the
+published contact list ([sources](contact-sources.md)).
 
 `shared/viewer.ts` reads role, room and scope from the database on each request. `shared/place-view.ts` is the only code that decides
 who sees a room number. `shared/config.ts` validates settings. `shared/db/` is the schema; migrations are in `apps/api/migrations`.
@@ -45,10 +49,11 @@ who sees a room number. `shared/config.ts` validates settings. `shared/db/` is t
 | `features/building` | `/building`, the only page that loads 3D |
 | `features/places` | 2D plans and place lists |
 | `features/my-room`, `features/metrics`, `features/directory`, `features/scan` | the pages of the same name |
+| `features/about` | `/privacy`, `/help`, deleting the account |
 | `features/triage`, `features/admin` | staff queue, residents, places, roles, flags |
 
 `lib/session.ts` holds the session, `lib/api-client.ts` the typed client. Models are in `public/models/hostels`.
 
 ## Hosting
 
-One Worker serves the web build and the API from one address (`assets` in `apps/api/wrangler.jsonc`), so `apps/web` must be built first.
+One Worker serves the web build and the API from one address (`assets` in `apps/api/wrangler.jsonc`), so `apps/web` must be built first. Steps: [`deploy.md`](deploy.md).

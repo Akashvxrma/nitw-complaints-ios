@@ -57,10 +57,10 @@ const etagMatches = (header: string, etag: string) =>
 
 type ReadHeaders = { range?: string; ifNoneMatch?: string };
 
-/** Attached files follow their complaint: its hostel, and gone with it once rejected. A draft is its uploader's alone. */
+/** Attached files follow their complaint: its hostel, and hidden with it while flagged or once rejected. A draft is its uploader's alone. */
 async function mayRead(config: Config, viewer: Viewer, key: string): Promise<boolean> {
   const issue = await findOwnerIssue(config.DB, key);
-  if (issue) return readableHostels(viewer).includes(issue.hostelCode) && (issue.moderationState !== 'rejected' || runsHostel(viewer, issue.hostelCode));
+  if (issue) return readableHostels(viewer).includes(issue.hostelCode) && (issue.moderationState === 'published' || runsHostel(viewer, issue.hostelCode));
   const head = await config.MEDIA_BUCKET.head(key);
   return head?.customMetadata?.owner === (await uploadOwnerTag(viewer.id, key, config.ESCROW_ENCRYPTION_KEY));
 }

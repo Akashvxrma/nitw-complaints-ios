@@ -1,0 +1,1 @@
+ALTER TABLE `escalation_contacts` ADD `listed_at` integer;

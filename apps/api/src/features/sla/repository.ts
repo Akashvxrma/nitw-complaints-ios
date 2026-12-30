@@ -1,6 +1,7 @@
 import type { D1Database } from '@cloudflare/workers-types';
 import { SLA, type Category } from '@complaints/shared';
 import { insertWhere, rowExists, type HistoryRow } from '../../shared/db/guarded';
+import { officeAlertStatement } from '../../shared/db/office-alerts';
 import { escalationLogStatement, notifyStatement, type Notice } from '../../shared/db/notify';
 
 export type Overdue = {
@@ -27,10 +28,10 @@ export async function findOwedEscalation(db: D1Database, now: number, limit: num
   return results;
 }
 
-export type Escalation = { history: HistoryRow; tier: number; contactId: string | null; channel: string; notice: Notice };
+export type Escalation = { history: HistoryRow; tier: number; contactId: string | null; channel: string; notice: Notice; /** The line the office is emailed, when it has a checked address. */ officeLine: string | null };
 
 /** One batch, guarded on the issue still being below this tier: (issue, tier) can only happen once. */
-export async function applyEscalation(db: D1Database, { history, tier, contactId, channel, notice }: Escalation): Promise<boolean> {
+export async function applyEscalation(db: D1Database, { history, tier, contactId, channel, notice, officeLine }: Escalation): Promise<boolean> {
   const guard = rowExists('status_history', history.id);
   const [first] = await db.batch([
     insertWhere(db, 'status_history', history, {
@@ -40,6 +41,7 @@ export async function applyEscalation(db: D1Database, { history, tier, contactId
     }),
     db.prepare(`UPDATE issues SET escalation_tier = ?, updated_at = ? WHERE id = ? AND ${guard.sql}`).bind(tier, history.created_at, history.issue_id, ...guard.params),
     ...(contactId ? [escalationLogStatement(db, { issueId: history.issue_id, contactId, tier, channel, triggeredBy: 'AUTO_SLA', now: history.created_at }, guard)] : []),
+    ...(contactId && officeLine ? [officeAlertStatement(db, { contactId, type: 'SLA_ESCALATED', title: officeLine, body: '', now: history.created_at }, guard)] : []),
     notifyStatement(db, ['RESOLVERS', 'WARDENS', 'WATCHERS'], notice, guard),
   ]);
   return first?.meta.changes === 1;

@@ -2,7 +2,7 @@ import { ForbiddenError, NotFoundError, UnauthorizedError, type AuthUser, type S
 import { signAccessToken } from '../../shared/auth';
 import { devBypass, type Config } from '../../shared/config';
 import { findResidence } from '../../shared/db/residence-rows';
-import { emailHash, sha256Hex } from '../../shared/escrow';
+import { emailHash, scopedPseudonym, sha256Hex } from '../../shared/escrow';
 import { logger } from '../../shared/logger';
 import { verifyGoogleIdToken } from './google';
 import { applyMove, hasHistory } from '../residence/repository';
@@ -34,16 +34,23 @@ function assertActive(u: UserRow) {
 
 const randomSecret = () => [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, '0')).join('');
 
-async function issue(config: Config, u: UserRow, sessionId?: string, oldHash?: string): Promise<IssuedSession> {
+/** How long a replaced token still leads to its successor: two tabs at once, or a reply lost on hostel Wi-Fi. */
+const ROTATION_GRACE_MS = 60_000;
+
+/**
+ * Each token's successor is derived from it with the server's key. A repeat of the last token within the grace period gets
+ * the same successor, so every tab ends up with the one live token and nothing readable has to be stored.
+ */
+const successor = (config: Config, sessionId: string, secret: string) => scopedPseudonym('refresh', `${sessionId}:${secret}`, config.ESCROW_ENCRYPTION_KEY);
+
+async function start(config: Config, u: UserRow): Promise<IssuedSession> {
   assertActive(u);
-  const secret = randomSecret();
-  const hash = await sha256Hex(secret);
-  if (sessionId && oldHash) {
-    if (!(await repo.rotateSession(config.DB, sessionId, oldHash, hash))) throw await reuse(config, sessionId);
-  } else {
-    sessionId = crypto.randomUUID();
-    await repo.createSession(config.DB, { id: sessionId, userId: u.id, refreshTokenHash: hash, expiresAt: new Date(Date.now() + REFRESH_TTL_S * 1000) });
-  }
+  const [sessionId, secret] = [crypto.randomUUID(), randomSecret()];
+  await repo.createSession(config.DB, { id: sessionId, userId: u.id, refreshTokenHash: await sha256Hex(secret), expiresAt: new Date(Date.now() + REFRESH_TTL_S * 1000) });
+  return issued(config, u, sessionId, secret);
+}
+
+async function issued(config: Config, u: UserRow, sessionId: string, secret: string): Promise<IssuedSession> {
   const user = await toSessionUser(config, u);
   return { accessToken: await signAccessToken(user, config), user, refreshToken: `${sessionId}.${secret}` };
 }
@@ -71,7 +78,7 @@ export async function loginWithGoogle(config: Config, input: { idToken: string; 
     displayName: google.name ?? 'NITW Member',
     role: google.domain === 'student.nitw.ac.in' ? 'STUDENT' : 'STAFF',
   });
-  return issue(config, user);
+  return start(config, user);
 }
 
 const DEV_SCOPE: Partial<Record<UserRole, Pick<AuthUser, 'assignedHostels' | 'assignedCategories'>>> = {
@@ -101,9 +108,13 @@ export async function devLogin(config: Config, { role, registered = false }: Dev
     },
     true,
   );
-  // Registers once; on later logins the move is refused and the room stays whatever it is by then.
-  if (resident) await applyMove(config.DB, { userId: user.id, from: null, to: DEV_ROOM, source: 'REGISTER', note: null, actorId: user.id, now: Date.now() });
-  return issue(config, user);
+  // Registers once; on later logins both moves are refused and the room stays whatever it is by then. The second gives a
+  // room back after trying out account deletion, which leaves the one registration used.
+  if (resident) {
+    const move = { userId: user.id, from: null, to: DEV_ROOM, note: null, actorId: user.id, now: Date.now() };
+    if (!(await applyMove(config.DB, { ...move, source: 'REGISTER' }))) await applyMove(config.DB, { ...move, source: 'STAFF_MOVE', note: 'Sample room given back' });
+  }
+  return start(config, user);
 }
 
 /** `<session id>.<secret>`; anything else is treated as no session. */
@@ -116,13 +127,25 @@ export async function refreshSession(config: Config, token: string | undefined) 
   const parsed = parseRefresh(token);
   if (!parsed) throw new UnauthorizedError('No session');
   const { sessionId, secret } = parsed;
-  const session = await repo.findSession(config.DB, sessionId);
-  if (!session || session.revokedAt || session.expiresAt <= new Date()) throw new UnauthorizedError('Session expired, sign in again');
-  const hash = await sha256Hex(secret);
-  if (hash !== session.refreshTokenHash) throw await reuse(config, sessionId);
+  const live = async () => {
+    const session = await repo.findSession(config.DB, sessionId);
+    if (!session || session.revokedAt || session.expiresAt <= new Date()) throw new UnauthorizedError('Session expired, sign in again');
+    return session;
+  };
+  const session = await live();
   const user = await repo.findUser(config.DB, session.userId);
   if (!user) throw new UnauthorizedError('Session expired, sign in again');
-  return issue(config, user, sessionId, hash);
+  assertActive(user);
+
+  const [hash, next] = [await sha256Hex(secret), await successor(config, sessionId, secret)];
+  const nextHash = await sha256Hex(next);
+  const rotated = hash === session.refreshTokenHash && (await repo.rotateSession(config.DB, sessionId, hash, nextHash));
+  if (!rotated) {
+    const { refreshTokenHash, rotatedAt } = await live();
+    const justReplaced = refreshTokenHash === nextHash && rotatedAt !== null && Date.now() - rotatedAt.getTime() <= ROTATION_GRACE_MS;
+    if (!justReplaced) throw await reuse(config, sessionId);
+  }
+  return issued(config, user, sessionId, next);
 }
 
 export async function logout(config: Config, token: string | undefined) {

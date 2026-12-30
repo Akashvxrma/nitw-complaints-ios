@@ -10,7 +10,7 @@ export async function getTurnstileToken(): Promise<string | undefined> {
   if (!botCheckRuns()) throw new Error('This needs a bot check that cannot run in this app yet. Use the website for now.');
   await loadScript(TURNSTILE_SRC);
   const turnstile = window.turnstile;
-  if (!turnstile) return undefined;
+  if (!turnstile) throw new Error('The bot check did not load. Try again.');
   const holder = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'turnstile-float' }));
   let widget: string | undefined;
   try {

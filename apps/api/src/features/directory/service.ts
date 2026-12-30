@@ -20,7 +20,7 @@ export async function getDirectory(db: D1Database): Promise<Directory> {
       id: c.id, department: departmentOf(c), hostelCode: c.hostelCode, category: c.category, tier: c.tier,
       roleTitle: c.roleTitle, officeName: c.officeName, officerName: c.officerName, email: c.email, phone: c.phone,
       whatsappEnabled: c.whatsappEnabled, slaAckHours: c.slaAckHours, slaResolveHours: c.slaResolveHours,
-      verified: c.verifiedAt !== null, verifiedAt: c.verifiedAt?.getTime() ?? null,
+      verified: c.verifiedAt !== null, verifiedAt: c.verifiedAt?.getTime() ?? null, listedAt: c.listedAt?.getTime() ?? null,
     })),
   };
 }
@@ -55,6 +55,6 @@ export async function getAdminContacts(db: D1Database): Promise<AdminContacts> {
 
 export async function patchContact(config: Config, id: string, { verified, ...fields }: ContactPatchInput) {
   const verifiedAt = verified ? new Date() : null;
-  if (!(await repo.updateContact(config.DB, id, { ...fields, verifiedAt }))) throw new NotFoundError('Contact not found');
+  if (!(await repo.updateContact(config.DB, id, { ...fields, verifiedAt, listedAt: null }))) throw new NotFoundError('Contact not found');
   return { id, verifiedAt: verifiedAt?.getTime() ?? null };
 }

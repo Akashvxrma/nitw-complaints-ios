@@ -33,7 +33,8 @@ export function useReport(prefill: ReportSearch, home: Residence) {
   const place = placeOf(form);
   const label = place && (place.id === home.placeId ? `Room ${home.roomLabel}` : fullLabel(place));
   // Burned into the picture for everyone to see, so a bedroom stops at its floor there too.
-  const evidence = useEvidence(media, place ? { hostel: HOSTELS[place.hostelCode].shortName, place: publicLabel(place) } : null, step === 2);
+  const rendered = useEvidence(media, place ? { hostel: HOSTELS[place.hostelCode].shortName, place: publicLabel(place) } : null, step === 2);
+  const evidence = rendered === 'failed' ? null : rendered;
   const hasMedia = media.photos.length > 0 || media.video !== null;
 
   // FR-11: a likely duplicate must be answered (upvote, or "different problem") before a new report is filed.
@@ -44,7 +45,10 @@ export function useReport(prefill: ReportSearch, home: Residence) {
   const [separateFor, setSeparateFor] = useState<string | null>(null);
   const [upvoting, setUpvoting] = useState<string | null>(null);
   const candidates = step === 2 && separateFor !== dupeKey ? (dupes.data ?? []) : [];
-  const preparing = hasMedia && !evidence;
+  const preparing = hasMedia && !rendered;
+  /** Set once leaving is right: the report was answered by another one. */
+  const leaving = useRef(false);
+  const dirty = hasMedia || !!form.title.trim() || !!form.description.trim();
   const refreshLists = () => {
     for (const key of ['feed', 'live', 'metrics', 'my-reports', 'duplicates']) void client.invalidateQueries({ queryKey: [key] });
   };
@@ -56,6 +60,7 @@ export function useReport(prefill: ReportSearch, home: Residence) {
       await upvoteExisting(publicId);
       setMedia(NO_MEDIA);
       refreshLists();
+      leaving.current = true;
       toast('Upvoted. Your own report was not sent.');
       void navigate({ to: '/i/$issueId', params: { issueId: publicId } });
     } catch (err) {
@@ -70,6 +75,7 @@ export function useReport(prefill: ReportSearch, home: Residence) {
     const { placeId, category, title, description, severity, spotNote, aiAnalysisId } = form;
     if (!userId) return setError('Sign in to send this report.');
     if (!placeId || !category) return;
+    if (rendered === 'failed') return setError('Your photos could not be prepared. Go back, remove them and add them again.');
     setBusy(true);
     setError(null);
     try {
@@ -100,7 +106,7 @@ export function useReport(prefill: ReportSearch, home: Residence) {
   }
 
   return {
-    home, notice: refused, step, setStep, media, setMedia: changeMedia, confirmed, setConfirmed, form, set, place, label, evidence, hasMedia, preparing, busy, error, result, submit, reset,
+    home, notice: refused, step, setStep, media, setMedia: changeMedia, confirmed, setConfirmed, form, set, place, label, evidence, hasMedia, preparing, dirty, leaving, busy, error, result, submit, reset,
     duplicates: { candidates, upvoting, upvote, separate: () => setSeparateFor(dupeKey) },
   };
 }

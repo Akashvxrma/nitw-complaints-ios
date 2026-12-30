@@ -1,5 +1,5 @@
 /* global self, caches, fetch, URL, setTimeout, clearTimeout */
-// Offline shell (NFR-01): network first, cached copy after 4 s or on failure.
+// Offline shell (NFR-01): network first, cached copy after 4 s or on failure. Built files come from the cache first.
 // API answers and evidence links belong to one viewer, so they are never cached, on this origin or any other.
 const CACHE = 'nitw-hostel-__VERSION__';
 const PRECACHE = ['__PRECACHE__'];
@@ -26,7 +26,14 @@ self.addEventListener('activate', (event) => {
 const cacheable = (request, response) =>
   response.status === 200 &&
   response.type === 'basic' &&
-  (request.mode !== 'navigate' || (response.headers.get('Content-Type') ?? '').includes('text/html'));
+  // A page is HTML and nothing else is: after a release, a script that is gone answers with the page.
+  (request.mode === 'navigate') === (response.headers.get('Content-Type') ?? '').includes('text/html');
+
+/** Files under /assets/ have their content in their name, so a copy is never out of date. */
+async function cacheFirst(event) {
+  const cache = await caches.open(CACHE);
+  return (await cache.match(event.request, { ignoreVary: true })) ?? networkFirst(event);
+}
 
 async function networkFirst(event) {
   const { request } = event;
@@ -59,5 +66,5 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
-  event.respondWith(networkFirst(event));
+  event.respondWith(url.pathname.startsWith('/assets/') ? cacheFirst(event) : networkFirst(event));
 });

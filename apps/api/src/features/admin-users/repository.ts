@@ -14,14 +14,14 @@ const LIMIT = 20;
 export async function searchUsers(db: D1Database, query: { emailHash: string } | { name: string }): Promise<UserRow[]> {
   const stmt =
     'emailHash' in query
-      ? db.prepare(`SELECT ${COLUMNS} FROM users WHERE email_hash = ?`).bind(query.emailHash)
+      ? db.prepare(`SELECT ${COLUMNS} FROM users WHERE email_hash = ? AND closed_at IS NULL`).bind(query.emailHash)
       : db
-          .prepare(`SELECT ${COLUMNS} FROM users WHERE display_name LIKE ? ESCAPE '\\' ORDER BY display_name, id LIMIT ?`)
+          .prepare(`SELECT ${COLUMNS} FROM users WHERE closed_at IS NULL AND display_name LIKE ? ESCAPE '\\' ORDER BY display_name, id LIMIT ?`)
           .bind(`%${query.name.replace(/[\\%_]/g, (c) => `\\${c}`)}%`, LIMIT);
   return (await stmt.all<UserRow>()).results;
 }
 
-export const findUser = (db: D1Database, id: string) => db.prepare(`SELECT ${COLUMNS} FROM users WHERE id = ?`).bind(id).first<UserRow>();
+export const findUser = (db: D1Database, id: string) => db.prepare(`SELECT ${COLUMNS} FROM users WHERE id = ? AND closed_at IS NULL`).bind(id).first<UserRow>();
 
 export type Grant = RoleAssignment & { id: string; actorUserId: string | null; now: number };
 

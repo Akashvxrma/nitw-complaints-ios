@@ -53,4 +53,5 @@ Also:
 - Buildings come from `packages/shared/tools/build_hostels.py`. Never hand-edit `data/hostels/*.json` or a `.glb`.
 - Enums come from `@complaints/shared`.
 - Never edit an applied migration; generate a new one.
+- Changed what is stored or sent? Change `/privacy` (`features/about/PrivacyPage.tsx`) with it.
 - Never commit `.env*` or `.dev.vars` (examples excepted).

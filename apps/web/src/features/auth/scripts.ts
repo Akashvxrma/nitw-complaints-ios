@@ -1,4 +1,4 @@
-// Third-party widgets load only on /auth, never on the map.
+// Third-party widgets load only where they are used: signing in, and sending a report.
 type GoogleId = {
   initialize(config: { client_id: string; callback: (r: { credential: string }) => void; ux_mode?: 'popup' }): void;
   renderButton(el: HTMLElement, options: Record<string, string | number>): void;

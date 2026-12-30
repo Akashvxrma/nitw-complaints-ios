@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { requestId } from 'hono/request-id';
 import { secureHeaders } from 'hono/secure-headers';
+import { accountRoutes } from './features/account/routes';
 import { adminUserRoutes } from './features/admin-users/routes';
 import { aiRoutes } from './features/ai/routes';
 import { authRoutes } from './features/auth/routes';
@@ -36,6 +37,7 @@ base.notFound(onNotFound);
 export const app = base
   .route('/', healthRoutes)
   .route('/', authRoutes)
+  .route('/', accountRoutes)
   .route('/', hostelRoutes)
   .route('/', residenceRoutes)
   .route('/', residentRoutes)

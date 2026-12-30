@@ -1,4 +1,4 @@
-import { DISPUTE_NOTE_MIN, type IssueDetail } from '@complaints/shared';
+import { DISPUTE_NOTE_MIN, disputeOpen, type IssueDetail } from '@complaints/shared';
 import { MessageSquarePlus } from 'lucide-react';
 import { useState } from 'react';
 import { userMessage } from '../../lib/errors';
@@ -8,7 +8,7 @@ import { canAddDetail, type Community } from './useCommunity';
 /** Where the community stands, in words. */
 function standing(issue: IssueDetail, act: Community['act']): string {
   const { viewer } = issue;
-  if (act === 'verify') return 'Is it actually fixed? Your answer counts once per repair.';
+  if (act === 'verify') return disputeOpen(issue.resolvedAt) ? 'Is it actually fixed? Your answer counts once per repair.' : 'Did the repair hold? If it broke again, file a new report.';
   if (issue.status === 'Resolved' && viewer) {
     return `${viewer.hasVoted ? 'You answered whether this is fixed.' : 'Residents who did not repair it can say whether it is fixed.'} ${issue.verifiedCount} said yes, ${issue.disputedCount} said no.`;
   }

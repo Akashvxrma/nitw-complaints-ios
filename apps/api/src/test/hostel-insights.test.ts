@@ -3,6 +3,7 @@ import { CSV_COLUMNS, DEPARTMENTS, type AdminContacts, type Directory, type Host
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { exportCsv } from '../features/hostels/metrics-service';
 import { csvCell } from '../shared/csv';
+import { LISTED_AT, SERVICES } from '../features/sla/contacts-data';
 import { logger } from '../shared/logger';
 import { loadViewer } from '../shared/viewer';
 import { fileIssue, insertIssueRow, makeUser, upvote, type TestUser } from './lifecycle-helpers';
@@ -120,15 +121,16 @@ describe('directory and contact verification (R13)', () => {
   const entry = async () => (await get<Directory>('/api/directory')).entries.find((e) => e.id === contactId)!;
   const openReports = async () => (await get<AdminContacts>('/api/admin/contacts')).contacts.find((c) => c.id === contactId)!;
 
-  it('lists both ladders as unverified placeholders, and helplines on neither', async () => {
+  it('lists both ladders as published but not verified, and services on neither', async () => {
     const { entries } = await get<Directory>('/api/directory', (await w.student()).token);
     for (const hostel of ['MEGA', 'K18']) {
       const ladder = entries.filter((e) => e.hostelCode === hostel && e.tier > 0).sort((a, b) => a.tier - b.tier);
-      expect(ladder.map((e) => [e.tier, e.verified, e.officerName, e.phone, e.email])).toEqual([1, 2, 3, 4].map((t) => [t, false, null, null, null]));
+      expect(ladder.map((e) => [e.tier, e.verified, e.listedAt, !!e.officerName, !!e.phone])).toEqual([1, 2, 3, 4].map((t) => [t, false, LISTED_AT, true, true]));
     }
-    const helplines = entries.filter((e) => e.tier === 0);
-    expect(helplines).toHaveLength(3);
-    expect(helplines.every((e) => e.department === 'HELPLINES')).toBe(true);
+    expect(entries.filter((e) => e.tier === 0)).toHaveLength(SERVICES.length);
+    // Something to call or write to on every line, and national numbers never pass as the institute's.
+    expect(entries.every((e) => e.phone || e.email)).toBe(true);
+    expect(entries.filter((e) => e.listedAt === null).map((e) => e.phone).sort()).toEqual(['108', '112', '1800-180-5522']);
     expect(entries.every((e) => DEPARTMENTS.includes(e.department))).toBe(true);
   });
 
@@ -147,7 +149,7 @@ describe('directory and contact verification (R13)', () => {
     const before = Date.now();
     expect((await patch(`/api/admin/contacts/${contactId}`, { officerName: 'R. Rao', phone: '+91 870 246 0000', slaResolveHours: 72 })).status).toBe(200);
     const verified = await entry();
-    expect(verified).toMatchObject({ verified: true, officerName: 'R. Rao', slaResolveHours: 72 });
+    expect(verified).toMatchObject({ verified: true, officerName: 'R. Rao', slaResolveHours: 72, listedAt: null });
     expect(verified.verifiedAt!).toBeGreaterThanOrEqual(before);
     expect(await openReports()).toMatchObject({ openReports: 0 });
     // The same person may report it again once it has been reviewed.

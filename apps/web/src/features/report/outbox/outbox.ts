@@ -1,7 +1,8 @@
 // Send now, or queue and send when the network returns.
 import type { CreatedIssue } from '@complaints/shared';
+import { ApiError, userMessage } from '../../../lib/errors';
 import { listDrafts, removeDraft, saveDraft, type Draft } from './db';
-import { isOffline, isRetryable, sendDraft } from './send';
+import { AcceptedError, isOffline, isRetryable, sendDraft } from './send';
 
 export type Submitted = { status: 'sent'; issue: CreatedIssue } | { status: 'queued' };
 type Deps = { send?: (draft: Draft) => Promise<CreatedIssue>; online?: () => boolean };
@@ -42,7 +43,9 @@ export function createOutbox({ send = sendDraft, online = () => navigator.onLine
         await removeDraft(draft.draftId);
       } catch (error) {
         if (isRetryable(error)) return;
-        await saveDraft({ ...draft, error: error instanceof Error ? error.message : 'Rejected' });
+        if (error instanceof AcceptedError) await removeDraft(draft.draftId);
+        // Only the server can refuse a report. A bot check that did not load, for one, is worth another go later.
+        else if (error instanceof ApiError) await saveDraft({ ...draft, error: userMessage(error) });
       }
       await reload();
     }
@@ -55,6 +58,13 @@ export function createOutbox({ send = sendDraft, online = () => navigator.onLine
     flush(userId: string): Promise<void> {
       flushing ??= drain(userId).finally(() => (flushing = null));
       return flushing;
+    },
+    /** Clears a refusal, so the next pass sends the draft again. */
+    async retry(draftId: string) {
+      const draft = drafts.find((d) => d.draftId === draftId);
+      if (!draft) return;
+      await saveDraft({ ...draft, error: undefined });
+      await reload();
     },
     async discard(draftId: string) {
       await removeDraft(draftId);

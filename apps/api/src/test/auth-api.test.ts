@@ -97,11 +97,24 @@ describe('refresh rotation', () => {
     const second = refreshCookie(rotated);
     expect(second).not.toBe(first);
 
+    // Past the grace period, an old token can only be a copy.
+    await test.db.prepare('UPDATE auth_sessions SET rotated_at = rotated_at - 61000 WHERE id = ?').bind(first.split('.')[0]).run();
     expect((await send(post('/api/auth/refresh', { cookie: first }))).status).toBe(401);
     expect((await send(post('/api/auth/refresh', { cookie: second }))).status).toBe(401);
     const id = first.split('.')[0];
     const row = await test.db.prepare('SELECT revoked_at FROM auth_sessions WHERE id = ?').bind(id).first();
     expect(row?.revoked_at).not.toBeNull();
+  });
+
+  it('gives two tabs, or a repeat after a lost reply, the same live token', async () => {
+    const { cookie } = await login();
+    const replies = await Promise.all([1, 2, 3].map(() => send(post('/api/auth/refresh', { cookie }))));
+    expect(replies.map((r) => r.status)).toEqual([200, 200, 200]);
+    const [next, ...rest] = replies.map(refreshCookie);
+    expect(rest).toEqual([next, next]);
+    expect((await send(post('/api/auth/refresh', { cookie: next! }))).status).toBe(200);
+    // Two steps behind is reuse, however recent.
+    expect((await send(post('/api/auth/refresh', { cookie }))).status).toBe(401);
   });
 
   it('logout revokes the session and clears the cookie', async () => {
@@ -142,11 +155,11 @@ describe('dev login', () => {
   it('DEV_AUTH_BYPASS=true outside development fails config validation', async () => {
     expect((await devLogin({ ENVIRONMENT: 'production', DEV_AUTH_BYPASS: 'true' })).status).toBe(500);
     expect(() => loadConfig(env({ ENVIRONMENT: 'staging', DEV_AUTH_BYPASS: 'true' }))).toThrow(/DEV_AUTH_BYPASS/);
-    expect(loadConfig(env({ ENVIRONMENT: 'production', ALLOWED_ORIGINS: 'https://complaints.nitw.example' })).DEV_AUTH_BYPASS).toBe(false);
+    expect(loadConfig(env({ ENVIRONMENT: 'production', ALLOWED_ORIGINS: 'https://complaints.test' })).DEV_AUTH_BYPASS).toBe(false);
   });
 
   it('refuses the published sample secrets outside development, naming the key and never the value', () => {
-    const hosted = { ENVIRONMENT: 'production', ALLOWED_ORIGINS: 'https://complaints.nitw.example' };
+    const hosted = { ENVIRONMENT: 'production', ALLOWED_ORIGINS: 'https://complaints.test' };
     const samples = {
       JWT_SECRET: 'dev-only-jwt-secret-change-me-0123456789',
       ESCROW_ENCRYPTION_KEY: 'ZGV2LW9ubHktZXNjcm93LWtleS0zMi1ieXRlcyEhISE=',

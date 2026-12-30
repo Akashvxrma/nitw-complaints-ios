@@ -1,6 +1,6 @@
 import { ANONYMOUS_AUTHOR } from '@complaints/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { getRouteApi, useNavigate } from '@tanstack/react-router';
+import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { Camera, CircleCheck, DoorClosed, EyeOff, LockKeyhole, Users } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { sessionStore, useSession } from '../../lib/session';
@@ -64,6 +64,7 @@ export function AuthPage() {
             <li><DoorClosed size={20} /><span><strong>Your room number is not shown to other residents.</strong> They see only the floor.</span></li>
             <li><LockKeyhole size={20} /><span><strong>Your email address is not stored.</strong> Your account is recognised by a scrambled code made from it.</span></li>
           </ul>
+          <p><Link to="/privacy">Privacy</Link> · <Link to="/help">Help</Link></p>
         </section>
       </div>
     </div>

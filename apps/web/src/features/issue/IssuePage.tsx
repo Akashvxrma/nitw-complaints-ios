@@ -34,7 +34,8 @@ export function IssuePage() {
   if (!valid || (query.error instanceof ApiError && query.error.status === 404)) {
     return <div className="ticket-page"><h1 className="visually-hidden">Report {issueId}</h1><IssueNotFound id={issueId} /></div>;
   }
-  if (query.error) {
+  // A failed refresh keeps the report that is already on the screen.
+  if (query.error && !query.data) {
     return (
       <div className="page-state" role="alert">
         <h1>This report did not load</h1>

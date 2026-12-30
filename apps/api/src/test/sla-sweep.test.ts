@@ -156,18 +156,24 @@ describe('manual escalation and wiring', () => {
     expect((await tap(student.token, publicId, { tier: 9 })).status).toBe(422);
   });
 
-  it('seeds contacts idempotently, as unverified rungs with no name, phone or email', async () => {
-    const rungs = await all<Record<string, unknown>>(world.test.db, 'SELECT hostel_code h, tier t, role_title r, officer_name o, email e, phone p, verified_at v FROM escalation_contacts WHERE tier > 0 ORDER BY hostel_code, tier');
-    const ladder = ['Caretaker', 'Warden', 'Chief Warden', 'Dean of Student Welfare'];
-    expect(rungs).toEqual(['K18', 'MEGA'].flatMap((h) => ladder.map((r, i) => ({ h, t: i + 1, r, o: null, e: null, p: null, v: null }))));
-    expect(await seedEscalationContacts(world.test.db)).toBe(0);
+  it('seeds published contacts unverified, fills an empty placeholder, and leaves an admin\'s entry alone', async () => {
+    const { db } = world.test;
+    const rung = (id: string) => db.prepare('SELECT officer_name o, phone p, verified_at v FROM escalation_contacts WHERE id = ?').bind(id).first();
+    expect(await db.prepare('SELECT count(*) n FROM escalation_contacts WHERE verified_at IS NOT NULL').first('n')).toBe(0);
+    expect(await seedEscalationContacts(db)).toBe(0);
+    const listed = await rung('seed:K18:1');
+    await db.prepare("UPDATE escalation_contacts SET officer_name = NULL, phone = NULL, email = NULL WHERE id = 'seed:K18:1'").run();
+    await db.prepare("UPDATE escalation_contacts SET officer_name = NULL, phone = NULL, email = NULL, verified_at = 5 WHERE id = 'seed:MEGA:1'").run();
+    expect(await seedEscalationContacts(db)).toBe(1);
+    expect(await rung('seed:K18:1')).toEqual(listed);
+    expect(await rung('seed:MEGA:1')).toEqual({ o: null, p: null, v: 5 });
   });
 
-  it('purges rate-limit hits no window can still count, once a day', async () => {
+  it('purges counters of windows that are over, once a day', async () => {
     const db = world.test.db;
     const run = (scheduledTime: number) => scheduled({ scheduledTime, cron: '*/15 * * * *', noRetry: () => {} }, world.env as never);
-    const left = async () => (await all<{ key: string }>(db, "SELECT key FROM rate_limit_hits WHERE key LIKE 'purge-%' ORDER BY key")).map((r) => r.key);
-    await db.prepare("INSERT INTO rate_limit_hits (key, at) VALUES ('purge-old', ?), ('purge-recent', ?)").bind(Date.now() - 24 * HOUR - 1000, Date.now() - 23 * HOUR).run();
+    const left = async () => (await all<{ key: string }>(db, "SELECT key FROM rate_limit_counters WHERE key LIKE 'purge-%' ORDER BY key")).map((r) => r.key);
+    await db.prepare("INSERT INTO rate_limit_counters (key, hits, expires_at) VALUES ('purge-old', 1, ?), ('purge-recent', 1, ?)").bind(Date.now() - 1000, Date.now() + HOUR).run();
     await run(Date.UTC(2026, 11, 11, 2, 45));
     expect(await left()).toEqual(['purge-old', 'purge-recent']);
     await run(Date.UTC(2026, 11, 11, 2, 30));

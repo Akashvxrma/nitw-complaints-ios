@@ -1,4 +1,4 @@
-import type { IssueDetail } from '@complaints/shared';
+import { ANONYMOUS_AUTHOR, type IssueDetail } from '@complaints/shared';
 import { useState } from 'react';
 import { toast } from '../../lib/toast';
 import { watch } from '../../lib/watchlist';
@@ -23,7 +23,8 @@ export function useCommunity(issue: IssueDetail) {
   const observe = useObserve(issue.publicId);
   const verify = useVerify(issue.publicId);
   const named = mustBeNamed(issue);
-  const [hidden, setHidden] = useState(false);
+  // Whoever hid their name on the report starts hidden here too: one named answer would give them away.
+  const [hidden, setHidden] = useState(!!issue.viewer?.isCreator && issue.authorDisplay === ANONYMOUS_AUTHOR);
   const anonymous = hidden && !named;
   const [form, setForm] = useState<'dispute' | 'detail' | null>(null);
 

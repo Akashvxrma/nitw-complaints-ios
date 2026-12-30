@@ -74,6 +74,17 @@ describe('service worker fetch', () => {
     expect(put).toHaveBeenCalledWith(request, 'copy');
   });
 
+  it('serves a built file from the cache without asking the network, and never keeps a page in its place', async () => {
+    const network = Promise.resolve(fresh);
+    const asset = { ...request, url: 'https://app.test/assets/index-abc123.js' };
+    await expect(respond(network, 'cached', undefined, asset)).resolves.toBe('cached');
+    const put = vi.fn(async () => {});
+    const page = reply({ headers: new Headers({ 'Content-Type': 'text/html' }) });
+    await respond(Promise.resolve(page), undefined, put, asset);
+    await Promise.all(background);
+    expect(put).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['a partial response', reply({ status: 206 }), request],
     ['an error page', reply({ status: 500 }), request],

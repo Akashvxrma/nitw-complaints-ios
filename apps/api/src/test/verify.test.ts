@@ -78,6 +78,16 @@ describe('Verify fix', () => {
     expect((await cast(reporter, late, { verdict: 'VERIFIED' })).body!.verifiedResolved).toBe(true);
   });
 
+  it('keeps an anonymous reporter anonymous when they dispute without asking for it', async () => {
+    const reporter = await makeUser(env, 'STUDENT');
+    const id = await fileIssue(env, reporter, { title: 'Quiet report', isPseudonymous: true });
+    expect((await patchStatus(env, resolver.token, id, { to: 'Resolved', instantFix: true, note: FIX })).status).toBe(200);
+    expect((await cast(reporter, id, { ...broken, isPseudonymous: false })).status).toBe(201);
+    const note = await row<{ author_user_id: string | null; author_label: string }>(test.db, "SELECT r.author_user_id, r.author_label FROM issue_reports r JOIN issues i ON i.id = r.issue_id WHERE i.public_id = ? AND r.kind = 'dispute_note'", id);
+    expect(note!.author_user_id).toBeNull();
+    expect(note!.author_label).not.toBe(reporter.name);
+  });
+
   it('needs a note to say Still broken', async () => {
     const id = await resolvedIssue();
     expect((await cast(voters[0]!, id, { verdict: 'STILL_BROKEN' })).status).toBe(422);
@@ -114,10 +124,13 @@ describe('auto-reopen', () => {
     expect(await row(test.db, "SELECT 1 FROM status_history WHERE issue_id = ? AND event_type = 'ESCALATED' AND note LIKE 'CHRONIC_REOPEN%'", issue.id)).not.toBeNull();
   });
 
-  it('does not reopen on disputes more than 7 days after resolution', async () => {
+  it('refuses a dispute more than 7 days after resolution, and says what to do instead', async () => {
     const id = await resolvedIssue();
     await test.db.prepare('UPDATE issues SET resolved_at = resolved_at - ? WHERE public_id = ?').bind(8 * 24 * HOUR, id).run();
-    await cast(voters[0]!, id, broken);
-    expect((await cast(voters[1]!, id, broken)).body).toMatchObject({ disputedCount: 2, status: 'Resolved', reopened: false });
+    const refused = await vote(env, voters[0]!.token, id, broken);
+    expect(refused.status).toBe(409);
+    expect(await refused.text()).toContain('File a new report');
+    expect((await issueRow(test.db, id))!.disputed_count).toBe(0);
+    expect((await cast(voters[0]!, id, { verdict: 'VERIFIED' })).status).toBe(201); // a late yes still counts
   });
 });

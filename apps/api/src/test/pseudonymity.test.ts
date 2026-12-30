@@ -3,6 +3,7 @@ import { ANONYMOUS_AUTHOR } from '@complaints/shared';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { emailHash, issueVoterHmac, reporterHmac, scopedPseudonym, sha256Hex } from '../shared/escrow';
 import { logger } from '../shared/logger';
+import { counterKey, windowEnd } from '../shared/rate-limit';
 import { createTestDb } from './d1';
 import { testSecrets } from './env';
 import { fileIssue, makeEnv, makeUser, row, upvote, vote, type TestUser } from './lifecycle-helpers';
@@ -101,19 +102,24 @@ describe('upload owner tags', () => {
   });
 });
 
-describe('rate_limit_hits', () => {
+describe('rate_limit_counters', () => {
   it('stores a keyed pseudonym per scope, never a plain hash of the address or user id', async () => {
     const ip = '203.0.113.7';
     await call(env, null, 'POST', '/api/auth/refresh', { headers: { 'CF-Connecting-IP': ip, Origin: 'http://localhost:5173' } });
     await upload(env, author.token, 'image/webp', FILES.webp);
-    const { results } = await test.db.prepare('SELECT key FROM rate_limit_hits').all<{ key: string }>();
+    const { results } = await test.db.prepare('SELECT * FROM rate_limit_counters').all<{ key: string; hits: number; expires_at: number }>();
     const keys = results.map((r) => r.key);
-    expect(keys).toContain(`session:${await scopedPseudonym('quota', `session:${ip}`, KEY)}`);
-    const presign = `presign:${await scopedPseudonym('quota', `presign:${author.id}`, KEY)}`;
-    expect(keys).toContain(presign);
+    expect(keys).toContain(await counterKey('session', ip, windowEnd({ limit: 1000, windowS: 600 }, Date.now()), KEY));
+    const presign = keys.find((k) => k.startsWith('presign:'))!;
     // Scopes do not share a pseudonym, so rows for one person cannot be joined across them.
     expect(presign.split(':')[1]).not.toBe(keys.find((k) => k.startsWith('upload:'))!.split(':')[1]);
     for (const plain of [await sha256Hex(ip), await sha256Hex(author.id), ip, author.id]) expect(keys.join()).not.toContain(plain);
+    // Nothing here says when a request was made: only when the window everyone shares ends.
+    expect(Object.keys(results[0]!).sort()).toEqual(['expires_at', 'hits', 'key']);
+    expect(results.every((r) => r.expires_at % 600_000 === 0)).toBe(true);
+    await expect(test.db.prepare('SELECT rowid FROM rate_limit_counters').all()).rejects.toThrow(/no such column/);
+    // The next window has another key, so one person's days cannot be joined.
+    expect(await counterKey('issues', author.id, 1, KEY)).not.toBe(await counterKey('issues', author.id, 2, KEY));
   });
 });
 

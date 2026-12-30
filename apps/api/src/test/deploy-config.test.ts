@@ -12,6 +12,7 @@ const bindings = { DB: { prepare: () => null }, ...testSecrets };
 describe.each(['staging', 'production'])('wrangler env.%s', (name) => {
   const resolved = resolve(name);
   const vars = resolved.vars as Record<string, string>;
+  const filledIn = { ...bindings, ...vars, ALLOWED_ORIGINS: 'https://complaints.test' };
 
   it('pins the safe values and has its own D1 and R2 bindings', () => {
     expect(vars).toMatchObject({ ENVIRONMENT: name, DEV_AUTH_BYPASS: 'false', AI_PROVIDER: 'gemini' });
@@ -20,13 +21,19 @@ describe.each(['staging', 'production'])('wrangler env.%s', (name) => {
     expect(resolved.d1_databases.map((d) => d.binding)).toEqual(['DB']);
     expect(resolved.r2_buckets.map((b) => b.binding)).toEqual(['MEDIA_BUCKET']);
     expect(resolved.assets).toMatchObject({ not_found_handling: 'single-page-application', run_worker_first: ['/api/*', '/health', '/ready'] });
+    expect(resolved.observability).toMatchObject({ enabled: true, logs: { invocation_logs: false } });
     expect(resolved.triggers.crons).toEqual(['*/15 * * * *']);
   });
 
   it('loads with DEV_AUTH_BYPASS=false and fails fast with true', () => {
-    const config = loadConfig({ ...bindings, ...vars });
+    const config = loadConfig(filledIn);
     expect(config).toMatchObject({ ENVIRONMENT: name, DEV_AUTH_BYPASS: false });
-    expect(() => loadConfig({ ...bindings, ...vars, DEV_AUTH_BYPASS: 'true' })).toThrow(/DEV_AUTH_BYPASS/);
+    expect(() => loadConfig({ ...filledIn, DEV_AUTH_BYPASS: 'true' })).toThrow(/DEV_AUTH_BYPASS/);
+  });
+
+  it('does not start while its address is still the published placeholder', () => {
+    if (vars.ALLOWED_ORIGINS!.includes('.example')) expect(() => loadConfig({ ...bindings, ...vars })).toThrow(/ALLOWED_ORIGINS/);
+    expect(() => loadConfig({ ...filledIn, ALLOWED_ORIGINS: 'https://complaints.test,https://complaints.nitw.example' })).toThrow(/ALLOWED_ORIGINS/);
   });
 });
 
@@ -41,7 +48,7 @@ describe('deploy guards', () => {
   it('refuses localhost or http origins in production', () => {
     const prod = { ...bindings, ...(resolve('production').vars as Record<string, string>) };
     expect(() => loadConfig({ ...prod, ALLOWED_ORIGINS: 'http://localhost:5173' })).toThrow(/ALLOWED_ORIGINS/);
-    expect(() => loadConfig({ ...prod, ALLOWED_ORIGINS: 'http://complaints.nitw.example' })).toThrow(/ALLOWED_ORIGINS/);
+    expect(() => loadConfig({ ...prod, ALLOWED_ORIGINS: 'http://complaints.test' })).toThrow(/ALLOWED_ORIGINS/);
   });
 
   it('needs RESEND_API_KEY and EMAIL_FROM together', () => {

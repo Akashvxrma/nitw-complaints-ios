@@ -64,6 +64,27 @@ describe('offline outbox', () => {
     expect((await listDrafts()).filter((d) => d.error)).toHaveLength(1);
   });
 
+  it('keeps a draft whose bot check failed, and drops one the server already has', async () => {
+    await saveDraft(draft());
+    await createOutbox({ send: () => Promise.reject(new Error('Bot check timed out')), online: () => true }).flush('u1');
+    expect(await listDrafts()).toMatchObject([{ userId: 'u1' }]);
+    expect((await listDrafts())[0]).not.toHaveProperty('error');
+    await createOutbox({ send: () => Promise.reject(new AcceptedError()), online: () => true }).flush('u1');
+    expect(await listDrafts()).toEqual([]);
+  });
+
+  it('sends a refused draft again when asked', async () => {
+    const d = draft();
+    await saveDraft(d);
+    const send = vi.fn<() => Promise<typeof sent>>().mockRejectedValueOnce(new ApiError(422)).mockResolvedValueOnce(sent);
+    const box = createOutbox({ send, online: () => true });
+    await box.flush('u1');
+    await box.retry(d.draftId);
+    await box.flush('u1');
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(await listDrafts()).toEqual([]);
+  });
+
   it('keeps drafts when rate limited', async () => {
     await saveDraft(draft());
     await createOutbox({ send: () => Promise.reject(new ApiError(429)), online: () => true }).flush('u1');

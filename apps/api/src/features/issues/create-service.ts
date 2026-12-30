@@ -1,4 +1,4 @@
-import { ANONYMOUS_AUTHOR, ConflictError, generatePublicId, slaWindow, type CreatedIssue, type CreateIssueInput } from '@complaints/shared';
+import { ANONYMOUS_AUTHOR, ConflictError, generatePublicId, slaWindow, ValidationError, type CreatedIssue, type CreateIssueInput } from '@complaints/shared';
 import { devBypass, type Config } from '../../shared/config';
 import { encryptIdentity, issueUpvoteHmac, issueVoterHmac, reporterHmac, sha256Hex, uploadOwnerTag } from '../../shared/escrow';
 import { notifyStatement } from '../../shared/db/notify';
@@ -25,7 +25,15 @@ export async function createIssue(config: Config, viewer: Viewer, input: CreateI
   if (existing) return existing;
 
   const place = await reportablePlace(config, user, input.placeId, input.isPseudonymous);
-  const files = await checkEvidence(config, user.id, input.media, 'BEFORE');
+  let files;
+  try {
+    files = await checkEvidence(config, user.id, input.media, 'BEFORE');
+  } catch (error) {
+    // The same draft sent twice at once: the other copy has just taken these files.
+    const winner = await replayed(config, user.id, id);
+    if (winner) return winner;
+    throw error;
+  }
   await consumeFor(config, 'issues', user.id, ISSUE_LIMIT);
 
   const text = (value: string) => maskRoom(value, place);
@@ -76,6 +84,7 @@ export async function createIssue(config: Config, viewer: Viewer, input: CreateI
         if (winner) return winner;
         throw new ConflictError('This report is already being filed');
       }
+      if (message.includes('evidence_media.storage_key')) throw new ValidationError('Evidence is already attached to a report');
       throw error;
     }
   }

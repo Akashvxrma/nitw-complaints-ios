@@ -24,7 +24,8 @@ export function MediaStep({ media, setMedia, confirmed, setConfirmed, onNext }: 
     setBusy(true);
     setError(null);
     addFiles(media, files)
-      .then((next) => {
+      .then(({ media: next, unread }) => {
+        if (unread) setError(`${unread} of the ${files.length} photos could not be read. Try a JPEG or PNG copy.`);
         setMedia(next);
         setConfirmed(false);
         setTried(false);

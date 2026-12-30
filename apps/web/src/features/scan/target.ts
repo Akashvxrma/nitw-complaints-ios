@@ -18,9 +18,10 @@ export function scanTarget(text: string): ScanTarget {
     return null;
   }
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+  // Ids need no escaping, so the path is matched as it stands: /i/% is not a tag, and never throws.
   const issue = /^\/i\/([^/]+)\/?$/.exec(url.pathname);
   if (issue) {
-    const id = issue[1]!.toUpperCase(); // an ID has nothing to unescape
+    const id = issue[1]!.toUpperCase();
     return isPublicId(id) ? { kind: 'issue', publicId: id } : null;
   }
   if (url.pathname.replace(/\/$/, '') === '/report') {

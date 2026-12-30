@@ -22,6 +22,7 @@ Schemas and response types are in `packages/shared/src`. All routes need a sessi
 | Route | Body or query | Returns | Who |
 |---|---|---|---|
 | `POST /api/auth/google`, `/dev-login`, `/refresh`, `/logout`, `GET /me` | | `SessionResponse` (`user.residence`) | open |
+| `DELETE /api/account` | | `{ ok: true }` | STUDENT, STAFF; also while suspended |
 | `GET /api/hostels/:hostel/rooms?block=&floor=` | | `{ rooms: PlaceOption[] }` | any session |
 | `POST /api/residence` | `registerRoomSchema` | `{ residence }` 201 | STUDENT without a room |
 | `POST /api/residence/change` | `changeRoomSchema` | `{ residence }` | STUDENT with a change left |
@@ -65,4 +66,5 @@ In `apps/web/public/models/hostels/`:
 ## Needs a person
 
 - Real door numbers, single or double per room, and which wing is which: check with the hostel office before launch.
-- Google client id, Turnstile, Cloudflare D1/R2 ids and secrets; the hostel office's agreement; contact details of wardens and caretakers.
+- Google client id, Turnstile, Cloudflare D1/R2 ids and secrets ([`deploy.md`](deploy.md)); the hostel office's agreement.
+- Confirmation of the published contacts, and who answers questions about personal data.

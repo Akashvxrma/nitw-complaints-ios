@@ -264,3 +264,11 @@ label.check input { flex: none; width: 22px; height: 22px; min-height: 22px; }
 .upvote[data-static='true'] { color: var(--dim); }
 .upvote[data-wide='true'] { flex-direction: row; gap: var(--space-2); width: auto; min-height: 52px; padding: 0 var(--space-4); font-size: 1.1rem; }
 .upvote[data-wide='true'][data-static='true'] { justify-content: flex-start; padding: 0; min-height: 44px; }
+
+/* The bot check. It can also appear while a waiting report is sent from any page. */
+.turnstile-float { position: fixed; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 10; }
+
+/* The privacy and help pages. */
+.prose { display: grid; gap: var(--space-5); max-width: 68ch; margin: 0 auto; padding: var(--space-5); }
+.prose section { display: grid; gap: var(--space-3); }
+.prose ul { display: grid; gap: var(--space-2); padding-left: 1.2em; list-style: disc; }
