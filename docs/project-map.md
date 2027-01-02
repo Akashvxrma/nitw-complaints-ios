@@ -52,7 +52,9 @@ who sees a room number. `shared/config.ts` validates settings. `shared/db/` is t
 | `features/about` | `/privacy`, `/help`, deleting the account |
 | `features/triage`, `features/admin` | staff queue, residents, places, roles, flags |
 
-`lib/session.ts` holds the session, `lib/api-client.ts` the typed client. Models are in `public/models/hostels`.
+`lib/session.ts` holds the session, `lib/api-client.ts` the typed client. `lib/query-client.ts` sets retries and when polling stops,
+`lib/media.ts` reuses photo links, `pwa/register.ts` moves open pages to a new release, and `build/required-env.ts` refuses a website
+build without its public ids. `public/app.json` names the oldest Android app that still works. Models are in `public/models/hostels`.
 
 ## Hosting
 

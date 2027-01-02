@@ -6,7 +6,7 @@ import { clearHome } from '../../lib/last-home';
 import { sessionStore, setSession, signOutPending } from '../../lib/session';
 import { clearWatchlist } from '../../lib/watchlist';
 import { nativeGoogleSignOut } from '../../native/google';
-import { forgetUser, markUnreachable } from '../report/outbox/owner';
+import { forgetUser, markUnreachable, USER_KEY } from '../report/outbox/owner';
 
 async function sessionFrom(res: Awaited<ReturnType<typeof api.api.auth.google.$post>>) {
   if (!res.ok) throw await toApiError(res);
@@ -48,9 +48,21 @@ export async function deleteAccount() {
 
 /** On boot: the refresh cookie, if any, silently restores the session. No cookie means signed out. */
 export function restoreSession() {
-  refreshSession().catch(() => {
-    markUnreachable();
+  void refreshSession().then(() => true, () => false).then((answered) => {
+    markUnreachable(!answered);
     sessionStore.update({ ready: true });
+  });
+}
+
+/** Signing out, or in as someone else, in one tab holds for every tab of this browser: they share the one cookie. */
+export function followOtherTabs() {
+  window.addEventListener('storage', ({ key, newValue }) => {
+    // A null key means everything was cleared.
+    if (key !== USER_KEY && key !== null) return;
+    const user = sessionStore.get().user?.id ?? null;
+    if (newValue === user) return;
+    if (user) setSession(null);
+    if (newValue) restoreSession();
   });
 }
 

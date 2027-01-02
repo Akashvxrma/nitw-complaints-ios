@@ -1,7 +1,7 @@
 import { createMiddleware } from 'hono/factory';
 import { cors } from 'hono/cors';
 import { loadConfig } from './config';
-import { logger } from './logger';
+import { loggedPath, logger } from './logger';
 import type { AppEnv } from './types';
 
 export const requestLogger = createMiddleware<AppEnv>(async (c, next) => {
@@ -10,7 +10,7 @@ export const requestLogger = createMiddleware<AppEnv>(async (c, next) => {
   logger.info('request', {
     request_id: c.get('requestId'),
     method: c.req.method,
-    path: c.req.path,
+    path: loggedPath(c.req.path),
     status: c.res.status,
     duration_ms: Date.now() - start,
   });

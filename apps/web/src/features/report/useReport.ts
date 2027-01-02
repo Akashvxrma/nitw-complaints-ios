@@ -5,6 +5,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
 import { userMessage } from '../../lib/errors';
 import { randomId } from '../../lib/id';
+import { sessionStore } from '../../lib/session';
 import { toast } from '../../lib/toast';
 import { publicLabel, refusal } from '../places/rules';
 import { upvoteExisting, useDuplicates } from './duplicates';
@@ -81,7 +82,10 @@ export function useReport(prefill: ReportSearch, home: Residence) {
     try {
       const fields = { placeId, category, title: title.trim(), description: description.trim(), severity, isPseudonymous: isHidden(form), spotNote: spotNote.trim(), ...(aiAnalysisId ? { aiAnalysisId } : {}) };
       const files = (evidence ?? []).map((e) => e.file);
-      setResult(await outbox.submit({ draftId: draftId.current, userId, createdAt: Date.now(), fields, files }));
+      const sent = await outbox.submit({ draftId: draftId.current, userId, createdAt: Date.now(), fields, files });
+      // The session ended meanwhile, and the sign-in page has taken the place of this one.
+      if (sent.status === 'queued' && navigator.onLine && sessionStore.get().user?.id !== userId) toast('Your report is saved on this device. It is sent once you sign in again.');
+      setResult(sent);
       setMedia(NO_MEDIA); // the sent or queued copy is the only one that should remain
       refreshLists();
     } catch (err) {

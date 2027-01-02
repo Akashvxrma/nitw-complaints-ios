@@ -19,7 +19,7 @@ export async function findOwedEscalation(db: D1Database, now: number, limit: num
   const { results } = await db
     .prepare(
       `SELECT id, public_id, title, hostel_code, category, escalation_tier, COALESCE(sla_started_at, created_at) AS started_at, sla_due_at
-       FROM issues WHERE ${LIVE} AND sla_due_at IS NOT NULL
+       FROM issues WHERE ${LIVE} AND sla_due_at <= ?1 AND escalation_tier < 3
          AND ((escalation_tier < 2 AND ${past(SLA.escalateAt[2])}) OR (escalation_tier < 3 AND ${past(SLA.escalateAt[3])}))
        ORDER BY sla_due_at LIMIT ?2`,
     )

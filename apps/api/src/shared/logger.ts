@@ -11,3 +11,7 @@ export const logger = {
   info: (message: string, fields: Fields = {}) => console.info(line('info', message, fields)),
   error: (message: string, fields: Fields = {}) => console.error(line('error', message, fields)),
 };
+
+const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+/** Staff routes name a user in the path. Logs must not say whose room or role was changed. */
+export const loggedPath = (path: string) => path.replace(UUID, ':id');

@@ -2,7 +2,7 @@
 // The httpOnly refresh cookie (Path=/api/auth) restores it after a reload.
 import type { Residence, SessionResponse, SessionUser } from '@complaints/shared';
 import { useSyncExternalStore } from 'react';
-import { toApiError } from './errors';
+import { ApiError, toApiError } from './errors';
 import { clearHome } from './last-home';
 import { clearWatchlist } from './watchlist';
 
@@ -38,6 +38,8 @@ export function setResidence(residence: Residence | null) {
 export const useSession = () => useSyncExternalStore(sessionStore.subscribe, sessionStore.get);
 
 const REFRESH_TIMEOUT_MS = 15_000;
+/** Wi-Fi that reports "online" while nothing gets through would otherwise leave a page loading for minutes. */
+const REQUEST_TIMEOUT_MS = 20_000;
 const SIGN_OUT_KEY = 'hostel-sign-out-pending';
 // Optional access: the tests have no window.
 const storage = () => globalThis.window?.localStorage;
@@ -88,19 +90,26 @@ export function createAuthFetch(baseUrl: string, fetchImpl: Fetch = (...args) =>
   }
 
   async function authFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+    const auth = urlOf(input).pathname.startsWith('/api/auth/');
+    // Another tab can sign in as someone else, and a refresh then brings that person here. What one person asked for
+    // is never sent in the name of the next.
+    const asker = state.user?.id;
+    const changedHands = () => !auth && !!asker && !!state.user && state.user.id !== asker;
     // A refresh in flight (e.g. the boot restore) decides which token to send; its outcome is handled by its caller.
     if (inflight) await Promise.allSettled([inflight]);
+    if (changedHands()) throw new ApiError(401);
     const send = (token: string | null) => {
       const headers = new Headers(init?.headers);
       if (token) headers.set('Authorization', `Bearer ${token}`);
-      return fetchImpl(input, { ...init, headers, credentials: 'include' });
+      return fetchImpl(input, { ...init, headers, credentials: 'include', signal: init?.signal ?? AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
     };
     const sentWith = state.token;
     const res = await send(sentWith);
     // Auth endpoints report their own 401s; retrying them would loop.
-    if (res.status !== 401 || urlOf(input).pathname.startsWith('/api/auth/')) return res;
+    if (res.status !== 401 || auth) return res;
     // Another caller may already have refreshed while this request was in flight.
     const ok = state.token && state.token !== sentWith ? true : await refresh();
+    if (changedHands()) return res;
     if (ok) return send(state.token);
     sessionStore.update({ authRequired: true });
     return res;

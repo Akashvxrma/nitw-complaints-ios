@@ -94,7 +94,7 @@ export function AppShell() {
               <p><strong>{user.displayName}</strong><br /><span className="hint">{user.residence ? `Room ${user.residence.roomLabel}` : roleLabel(user.role)}</span></p>
               <button type="button" onClick={onSignOut}><LogOut size={18} />Sign out</button>
             </div>
-            <p className="menu-legal"><Link to="/help">Help</Link> <Link to="/privacy">Privacy and your account</Link></p>
+            <p className="menu-legal"><Link to="/help">Help</Link> <Link to="/privacy">Privacy and your account</Link> <span className="hint">A student project, not an official NITW service.</span></p>
           </nav>
         )}
       </header>

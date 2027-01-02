@@ -3,21 +3,39 @@
 > The website and the API are deployed from [nitw-complaints-app](https://github.com/Akashvxrma/nitw-complaints-app), never from this copy.
 > The app itself: see "Signing" in the [README](../README.md) and "Before real users" in [PLAN.md](../PLAN.md).
 
-One Cloudflare Worker serves the web app and the API from one address. Do all of this for **staging** first, then again for
-**production**: replace `staging` by `production` in the commands. Nothing here has been run against a real account yet.
+One Cloudflare Worker serves the web app and the API from one address, on the **free** plan. The website, the installed web app and the
+Android app all use that address and its one database, so everyone sees the same complaints. Nothing runs on your computer.
+
+The commands below are for **staging**. Do them for **production** too: replace `staging` by `production`, and use the production names
+in the comments. Staging is optional but a safe place to try an update. Nothing here has been run against a real account yet.
+
+**Never put `pnpm dev`, `pnpm demo` or `wrangler dev` online through a tunnel.** They let anyone sign in as admin.
 
 ## 1. Accounts
 
 | Need | For | Without it |
 |---|---|---|
-| Cloudflare, Workers Paid plan | hosting, database, photos | the deadline check can go over the free plan's 50 database queries a run |
+| Cloudflare, free plan | hosting, database, photos | nothing runs. Photo storage (R2) has its own checkout and may ask for a card or PayPal, even for its free amount |
 | Google Cloud OAuth client (Web) | sign-in | nobody can sign in |
 | Cloudflare Turnstile widget | bot check on sign-in and reports | nobody can sign in |
 | Gemini API key | photo suggestions | the button gives no suggestion; reporting works |
 | Resend, with a sending domain you own | emails to confirmed offices about late complaints | those emails are not sent; the app's own updates work |
 
-Google client: add the app's address under **Authorized JavaScript origins**. Turnstile: add its host name. Use separate ones for
-staging and production.
+Google client: add the app's address under **Authorized JavaScript origins**, and publish the consent screen: in testing mode only listed
+test users can sign in. Turnstile: add the app's host name, and `localhost` if the Android app is used. Use separate ones for staging and
+production.
+
+Free plan limits that matter ([Workers](https://developers.cloudflare.com/workers/platform/limits/),
+[D1](https://developers.cloudflare.com/d1/platform/limits/), [R2](https://developers.cloudflare.com/r2/pricing/)):
+
+| Limit | What happens past it |
+|---|---|
+| 100,000 API requests a day (static files are free) | the API answers with an error until 05:30 IST |
+| 5 million rows read and 100,000 written a day | database errors until 05:30 IST |
+| 10 ms of CPU a request or scheduled run | that request fails with error 1102. Metrics with thousands of complaints, and large uploads, are the likeliest |
+| 10 GB of photos and video | **charged** to the payment method. Set a billing notification |
+
+If 1102 errors appear in the logs, moving to Workers Paid lifts the CPU limit without a code change; deploy again after upgrading.
 
 ## 2. Database and photos
 
@@ -27,6 +45,9 @@ pnpm exec wrangler login
 pnpm exec wrangler d1 create nitw-complaints-staging            # production: nitw-complaints
 pnpm exec wrangler r2 bucket create nitw-complaints-media-staging   # production: nitw-complaints-media
 ```
+
+The app's first address is `https://<Worker name>.<your subdomain>.workers.dev`. The Worker is named `nitw-complaints` in production and
+`nitw-complaints-staging` in staging; the subdomain is in the dashboard under Workers & Pages.
 
 In `wrangler.jsonc`, in the matching `env` block, set `database_id` to the id it printed and `ALLOWED_ORIGINS` to the app's own
 `https://` address, without a path. For a custom domain add `"routes": [{ "pattern": "complaints.your-domain", "custom_domain": true }]`.
@@ -65,11 +86,18 @@ From the repository root. The web build carries two public ids; the address of t
 export VITE_GOOGLE_CLIENT_ID=...        # the same id as the secret
 export VITE_TURNSTILE_SITE_KEY=...      # the public half of the widget
 export VITE_CONTACT_EMAIL=...           # who answers questions about the app and its data; shown on Privacy and Help
-pnpm --filter @complaints/web run build
+VITE_API_URL= pnpm --filter @complaints/web run build   # empty on purpose: a local address in .env.local must not get in
 cd apps/api && pnpm exec wrangler deploy --env staging
 ```
 
 Migrations come before the deploy, so each one must also suit the version that is still running.
+
+**Every later update** is `db:migrate`, build, deploy, in that order. The website updates itself. Installed Android apps keep their old
+code until the user installs a new APK, so the API may only add: do not remove or rename a field, route or value that an older app uses.
+When an old app truly cannot go on, raise `minimum` in `apps/web/public/app.json` and it shows a notice with the download link.
+
+The Android app is built in [nitw-complaints-android](https://github.com/Akashvxrma/nitw-complaints-android#release) with this same address.
+iPhones use the website through **Share → Add to Home Screen**.
 
 ## 6. First admin
 
@@ -93,7 +121,7 @@ is shown as "Listed on nitw.ac.in" and is sent no email.
 ## When something goes wrong
 
 - **Bad release:** `pnpm exec wrangler rollback --env production`. It brings back the code, not the database.
-- **Bad data:** D1 keeps 30 days on the paid plan. Take note of the time, then
+- **Bad data:** D1 keeps 7 days on the free plan (30 on paid). Take note of the time, then
   `pnpm exec wrangler d1 time-travel restore nitw-complaints --env production --timestamp=<time>`. Everything written after it is lost.
 - **Before a risky migration:** `pnpm exec wrangler d1 export nitw-complaints --remote --env production --output backup.sql`. The file holds
   names and rooms: keep it off shared drives and delete it afterwards.

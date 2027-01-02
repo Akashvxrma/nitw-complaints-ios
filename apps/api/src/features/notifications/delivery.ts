@@ -44,19 +44,29 @@ function digestBatches(rows: repo.PendingRow[]): Batch[] {
   }));
 }
 
-/** Never throws: the in-app inbox is already written, so a failed send must not fail the user's request. */
-export async function deliverPending(config: Config, frequency: 'INSTANT' | 'DAILY_DIGEST' = 'INSTANT', sender = notificationSender(config)) {
+/**
+ * Never throws: the in-app inbox is already written, so a failed send must not fail the user's request.
+ * `before` leaves for later what was written from then on (the daily digest's cut-off).
+ */
+export async function deliverPending(
+  config: Config,
+  frequency: 'INSTANT' | 'DAILY_DIGEST' = 'INSTANT',
+  sender = notificationSender(config),
+  before = Number.MAX_SAFE_INTEGER,
+) {
   try {
-    const rows = await repo.claimPending(config.DB, frequency, Date.now());
+    const rows = await repo.claimPending(config.DB, frequency, Date.now(), before);
     const batches = frequency === 'INSTANT' ? instantBatches(rows) : digestBatches(rows);
+    const failed: string[] = [];
     for (const { message, rowIds } of batches) {
       try {
         await sender.send(message);
       } catch (error) {
-        await repo.release(config.DB, rowIds);
+        failed.push(...rowIds);
         logger.error('notification send failed; will retry', { type: message.type, error: String(error) });
       }
     }
+    if (failed.length) await repo.release(config.DB, failed);
   } catch (error) {
     logger.error('notification delivery failed', { frequency, error: String(error) });
   }

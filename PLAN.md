@@ -15,6 +15,7 @@ The web client runs inside a native project, so the feed, reports, 3D building, 
 | `share.ts` | `shareLink`, `saveFile`: the native share sheet, used for links, QR tags and CSV |
 | `google.ts` | `nativeGoogleIdToken()`: the native Google sign-in |
 | `shell.ts` | `startShell()`: Back button, incoming links, system bars, splash screen |
+| `update.ts` | `announceUpdate()`: says so at start when the website's `/app.json` asks for a newer version than this one |
 
 In a browser every one of these falls back to the original web behaviour.
 

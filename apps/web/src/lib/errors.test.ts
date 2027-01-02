@@ -21,6 +21,15 @@ describe('API error mapping', () => {
     expect(userMessage(await toApiError({ status: 500, json: async () => body('SQLITE_BUSY at line 3') }))).toBe(messageForStatus(500));
   });
 
+  it('says a request that ran out of time in the same words as a lost connection', () => {
+    expect(userMessage(new DOMException('signal timed out', 'TimeoutError'))).toMatch(/^Could not reach the server/);
+  });
+
+  it('knows how long a 429 asks to wait', async () => {
+    const body = { error: { code: 'RATE_LIMITED', message: 'x', request_id: 'r', details: { retryAfterS: 90 } } };
+    expect((await toApiError({ status: 429, json: async () => body })).retryAfterS).toBe(90);
+  });
+
   it('survives a non-JSON body', async () => {
     const error = await toApiError({
       status: 502,

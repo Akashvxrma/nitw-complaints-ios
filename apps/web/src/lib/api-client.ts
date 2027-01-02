@@ -6,7 +6,7 @@ import { createAuthFetch } from './session';
 
 // In production the Worker that serves this page is also the API, unless a build names another address.
 // The app's own address is inside the phone, so there the build must always name it.
-const baseUrl: unknown = import.meta.env.VITE_API_URL ?? (import.meta.env.PROD && !isNative ? location.origin : undefined);
+const baseUrl: unknown = import.meta.env.VITE_API_URL || (import.meta.env.PROD && !isNative ? location.origin : undefined);
 if (typeof baseUrl !== 'string' || !URL.canParse(baseUrl)) {
   throw new Error('VITE_API_URL is missing or invalid. See README.md.');
 }

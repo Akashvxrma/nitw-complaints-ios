@@ -4,7 +4,7 @@
 import { writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { Plugin } from 'vite';
-import { checkNativeEnv, isNativeBuild } from './native-build.ts';
+import { checkNativeEnv, isNativeBuild, nativeBuildInfo } from './native-build.ts';
 
 const GOOGLE = 'https://accounts.google.com/gsi/';
 const TURNSTILE = 'https://challenges.cloudflare.com';
@@ -21,6 +21,7 @@ export function securityHeaders(apiUrl: string | undefined): Record<string, stri
     'style-src': ["'self'", "'unsafe-inline'", `${GOOGLE}style`],
     'img-src': ["'self'", 'data:', 'blob:', ...api],
     'media-src': ["'self'", 'blob:', ...api],
+    // MediaPipe also tries to send usage figures to odml.pa.googleapis.com. Left out on purpose: /privacy says there is no tracking.
     'connect-src': ["'self'", 'data:', 'blob:', GOOGLE, ...api],
     'worker-src': ["'self'", 'blob:'], // Draco starts its worker from a blob
     'frame-src': [GOOGLE, TURNSTILE],
@@ -74,11 +75,13 @@ export function securityHeadersPlugin(): Plugin {
   let native = false;
   let outDir = 'dist';
   let headers: Record<string, string> = {};
+  let info = '';
   return {
     name: 'security-headers',
     configResolved(config) {
       native = isNativeBuild(config);
       if (native) checkNativeEnv(config.env);
+      info = nativeBuildInfo(config.env);
       outDir = resolve(config.root, config.build.outDir);
       headers = securityHeaders(config.env.VITE_API_URL as string | undefined);
     },
@@ -90,7 +93,8 @@ export function securityHeadersPlugin(): Plugin {
       });
     },
     closeBundle() {
-      if (!native) writeFileSync(join(outDir, '_headers'), headersFile(headers));
+      if (native) writeFileSync(join(outDir, 'app-build.json'), info);
+      else writeFileSync(join(outDir, '_headers'), headersFile(headers));
     },
   };
 }

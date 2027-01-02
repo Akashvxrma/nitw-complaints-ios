@@ -43,6 +43,13 @@
       "when": 1798653664623,
       "tag": "0005_account_closure",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798898463798,
+      "tag": "0006_free_plan_indexes",
+      "breakpoints": true
     }
   ]
 }

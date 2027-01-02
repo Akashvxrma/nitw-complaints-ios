@@ -86,6 +86,33 @@ describe('401 handling', () => {
     expect(signOutPending.get()).toBe(false);
   });
 
+  it('never repeats a request in the name of someone who signed in meanwhile', async () => {
+    setSession({ accessToken: 'expired', user });
+    const other = { ...user, id: 'u2' };
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL) => (String(input).endsWith('/refresh') ? json(200, { accessToken: 'theirs', user: other }) : json(401)));
+    const { authFetch, refresh } = createAuthFetch(BASE, fetchImpl);
+    expect((await authFetch(`${BASE}/api/issues`, { method: 'POST' })).status).toBe(401);
+    expect(fetchImpl).toHaveBeenCalledTimes(2); // original + refresh
+    expect(sessionStore.get()).toMatchObject({ user: other, authRequired: false });
+
+    // The same while it waits for a refresh already on its way.
+    setSession({ accessToken: 'expired', user });
+    const refreshing = refresh();
+    await expect(authFetch(`${BASE}/api/issues`, { method: 'POST' })).rejects.toMatchObject({ status: 401 });
+    await refreshing;
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+  });
+
+  it('gives every request a time limit, and keeps the one it came with', async () => {
+    const fetchImpl = vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>(async () => json(200));
+    const { authFetch } = createAuthFetch(BASE, fetchImpl);
+    const { signal } = new AbortController();
+    await authFetch(`${BASE}/api/feed`);
+    await authFetch(`${BASE}/api/feed`, { signal });
+    expect(fetchImpl.mock.calls[0]?.[1]?.signal).toBeInstanceOf(AbortSignal);
+    expect(fetchImpl.mock.calls[1]?.[1]?.signal).toBe(signal);
+  });
+
   it('does not refresh on a 401 from an auth endpoint', async () => {
     const fetchImpl = vi.fn(async () => json(401));
     await createAuthFetch(BASE, fetchImpl).authFetch(`${BASE}/api/auth/google`, { method: 'POST' });

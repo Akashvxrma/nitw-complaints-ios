@@ -12,11 +12,12 @@ export const useMetrics = (hostel: HostelCode) =>
     staleTime: 60_000,
   });
 
+const EXPORT_TIMEOUT_MS = 90_000;
 /** The file needs the sign-in header, so it is fetched and then saved from here. */
 export const useExport = (hostel: HostelCode) =>
   useMutation({
     mutationFn: async () => {
-      const res = await api.api.hostels[':hostel']['export.csv'].$get({ param: { hostel } });
+      const res = await api.api.hostels[':hostel']['export.csv'].$get({ param: { hostel } }, { init: { signal: AbortSignal.timeout(EXPORT_TIMEOUT_MS) } });
       if (!res.ok) throw await toApiError(res);
       await saveFile(`${hostel.toLowerCase()}-complaints.csv`, await res.blob());
     },

@@ -182,6 +182,8 @@ export const notifications = sqliteTable(
   },
   (t) => [
     index('notifications_user_idx').on(t.userId, t.readAt),
-    index('notifications_pending_idx').on(t.userId).where(sql`dispatched_at IS NULL`),
+    index('notifications_inbox_idx').on(t.userId, t.createdAt),
+    // Delivery takes the oldest first, after every write and every 15 minutes.
+    index('notifications_pending_idx').on(t.createdAt).where(sql`dispatched_at IS NULL`),
   ],
 );

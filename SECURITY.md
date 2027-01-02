@@ -38,6 +38,7 @@ Test only against your own local copy.
   register in the other hostel. Wardens can move them.
 - Someone who hides their name cannot be suspended for what they wrote, because no one can see who it was. Their report can be
   flagged, hidden and rejected.
+- Videos on an anonymous report are not blurred and can give the person away by face or voice.
 - Text is not filtered for abuse; residents flag it and wardens decide.
 
 No independent security review or load test has been done. The development role switcher works only with

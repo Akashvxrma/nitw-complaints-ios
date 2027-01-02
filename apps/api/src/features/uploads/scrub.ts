@@ -10,6 +10,10 @@ const u32 = (b: Uint8Array, at: number) => new DataView(b.buffer, b.byteOffset).
 function jpeg(b: Uint8Array): Uint8Array {
   for (let i = 2; i + 2 <= b.length && b[i] === 0xff; ) {
     const marker = b[i + 1]!;
+    if (marker === 0xff) {
+      i++; // a fill byte before the marker
+      continue;
+    }
     if (marker === 0xd9) return b.subarray(0, i + 2);
     if (i + 4 > b.length) return b;
     const length = (b[i + 2]! << 8) | b[i + 3]!;
@@ -19,7 +23,12 @@ function jpeg(b: Uint8Array): Uint8Array {
     }
     i += 2 + length;
     // Compressed data follows a scan header; in it ff is always followed by 00 or a restart marker.
-    if (marker === 0xda) while (i + 1 < b.length && (b[i] !== 0xff || b[i + 1] === 0 || (b[i + 1]! >= 0xd0 && b[i + 1]! <= 0xd7))) i++;
+    // Jump from one ff to the next: this pass over megabytes is most of an upload's CPU time.
+    if (marker === 0xda) {
+      let at = b.indexOf(0xff, i);
+      while (at >= 0 && (b[at + 1] === 0 || (b[at + 1]! >= 0xd0 && b[at + 1]! <= 0xd7))) at = b.indexOf(0xff, at + 1);
+      i = at < 0 ? b.length : at;
+    }
   }
   return b;
 }

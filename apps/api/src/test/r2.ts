@@ -11,7 +11,9 @@ export function memoryBucket() {
   };
   const bucket = {
     objects,
-    async put(key: string, value: ArrayBuffer | Uint8Array, options: Omit<Stored, 'bytes'> = {}) {
+    async put(key: string, value: ArrayBuffer | Uint8Array, { onlyIf, ...options }: Omit<Stored, 'bytes'> & { onlyIf?: unknown } = {}) {
+      // The one condition the API uses: If-None-Match: *.
+      if (onlyIf && objects.has(key)) return null;
       objects.set(key, { bytes: new Uint8Array(value as ArrayBuffer).slice(), ...options });
       return describe(key);
     },

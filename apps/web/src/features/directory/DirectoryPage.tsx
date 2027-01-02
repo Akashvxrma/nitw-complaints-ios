@@ -16,7 +16,7 @@ import { DEPARTMENT_LABELS, DEPARTMENT_ORDER, matches } from './search';
 
 /** FR-23: instant search and department chips over the whole directory (it is a few dozen rows). */
 export function DirectoryPage() {
-  const directory = useQuery({ queryKey: ['directory'], queryFn: () => unwrap<Directory>(api.api.directory.$get()) });
+  const directory = useQuery({ queryKey: ['directory'], queryFn: () => unwrap<Directory>(api.api.directory.$get()), staleTime: 10 * 60_000 });
   const [q, setQ] = useState('');
   const [department, setDepartment] = useState<Department | null>(null);
   const [hostel, setHostel] = useState('');

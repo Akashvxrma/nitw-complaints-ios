@@ -10,7 +10,7 @@ import { loadIssue, placeOf } from '../issues/load';
 import { findCounts } from '../observations/repository';
 import { applyMerge, findPossibleVoters, findVoterHmacs } from './repository';
 
-const HASH_BATCH = 200;
+const HASH_BATCH = 50;
 
 /**
  * A vote is keyed to its complaint, so moving it means finding who cast it: each possible voter's hash for the source is
@@ -19,7 +19,7 @@ const HASH_BATCH = 200;
 async function rekeyVotes(config: Config, hostelCode: string, sourceId: string, targetId: string) {
   const cast = await findVoterHmacs(config.DB, sourceId);
   const left = new Set(cast);
-  const voters = left.size ? await findPossibleVoters(config.DB, hostelCode) : [];
+  const voters = left.size ? await findPossibleVoters(config.DB, hostelCode, sourceId) : [];
   const voterHmacs: string[] = [];
   const hash = (userId: string, issueId: string) => issueUpvoteHmac(userId, issueId, config.ESCROW_ENCRYPTION_KEY);
   for (let i = 0; i < voters.length && left.size; i += HASH_BATCH) {

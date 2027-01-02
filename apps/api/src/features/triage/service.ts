@@ -21,19 +21,20 @@ export async function getQueue(config: Config, user: Viewer, query: TriageQuery)
   if (query.hostel) requireHostel(user, query.hostel);
   const rows = await repo.findQueue(config.DB, scopeOf(user), query);
   const now = Date.now();
-  const items: TriageItem[] = rows.map(({ issue, place }) => {
+  const scored = rows.map(({ issue, place }) => {
     const sla = slaOf(issue, now);
-    return {
-      publicId: issue.publicId, title: issue.title, category: issue.category, severity: issue.severity, status: issue.status,
-      place: placeView(user, place), spotNote: issue.spotNote, upvotes: issue.upvoteCount, createdAt: issue.createdAt.getTime(),
-      externalTicketRef: issue.externalTicketRef, waitingPartsEta: sla?.pausedUntil ? (issue.waitingPartsEta?.getTime() ?? null) : null,
-      chronicReopen: issue.chronicReopen, priorityScore: priorityScore(issue.severity, issue.upvoteCount, sla), escalationTier: issue.escalationTier, sla,
-    };
+    return { issue, place, sla, priorityScore: priorityScore(issue.severity, issue.upvoteCount, sla) };
   });
-  const matching = query.overdue === 'true' ? items.filter((i) => i.sla?.state === 'OVERDUE' && !i.sla.pausedUntil) : items;
+  const matching = query.overdue === 'true' ? scored.filter((i) => i.sla?.state === 'OVERDUE' && !i.sla.pausedUntil) : scored;
   // Scored in code, so every in-scope row is ranked before the page is cut. Oldest first on ties.
-  matching.sort((a, b) => b.priorityScore - a.priorityScore || a.createdAt - b.createdAt);
-  return { items: matching.slice(0, PAGE), total: matching.length };
+  matching.sort((a, b) => b.priorityScore - a.priorityScore || a.issue.createdAt.getTime() - b.issue.createdAt.getTime());
+  const items: TriageItem[] = matching.slice(0, PAGE).map(({ issue, place, sla, priorityScore }) => ({
+    publicId: issue.publicId, title: issue.title, category: issue.category, severity: issue.severity, status: issue.status,
+    place: placeView(user, place), spotNote: issue.spotNote, upvotes: issue.upvoteCount, createdAt: issue.createdAt.getTime(),
+    externalTicketRef: issue.externalTicketRef, waitingPartsEta: sla?.pausedUntil ? (issue.waitingPartsEta?.getTime() ?? null) : null,
+    chronicReopen: issue.chronicReopen, priorityScore, escalationTier: issue.escalationTier, sla,
+  }));
+  return { items, total: matching.length };
 }
 
 /** All or nothing on authorisation: one out-of-scope id refuses the whole request. */

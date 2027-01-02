@@ -5,20 +5,35 @@ const CACHE = 'nitw-hostel-__VERSION__';
 const PRECACHE = ['__PRECACHE__'];
 const TIMEOUT_MS = 4000;
 
+/** While a release is spreading, a file it has not reached yet answers with the page. Kept as a script, that would break
+ * the app until the next release, so the install fails instead and the browser tries it again later. */
+async function precache(cache, path) {
+  const response = await fetch(path);
+  const isPage = (response.headers.get('Content-Type') ?? '').includes('text/html');
+  if (!response.ok || isPage !== (path === '/')) throw new Error(`Not ready: ${path}`);
+  await cache.put(path, response);
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)).then(() => self.skipWaiting()),
+    caches.open(CACHE).then((cache) => Promise.all(PRECACHE.map((path) => precache(cache, path)))).then(() => self.skipWaiting()),
   );
 });
 
+/** Keeps the built files of the release before this one: a page still open on it asks for its next part by the old name. */
+async function tidy() {
+  const older = (await caches.keys()).filter((name) => name.startsWith('nitw-hostel-') && name !== CACHE);
+  const previous = older.pop(); // in the order they were made
+  await Promise.all(older.map((name) => caches.delete(name)));
+  if (!previous) return;
+  const cache = await caches.open(previous);
+  const kept = await cache.keys();
+  await Promise.all(kept.filter(({ url }) => !new URL(url).pathname.startsWith('/assets/')).map((request) => cache.delete(request)));
+}
+
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches
-      .keys()
-      .then((names) =>
-        Promise.all(names.filter((n) => n.startsWith('nitw-hostel-') && n !== CACHE).map((n) => caches.delete(n))),
-      )
-      .then(() => self.clients.claim()),
+    tidy().then(() => self.clients.claim()),
   );
 });
 
@@ -31,8 +46,8 @@ const cacheable = (request, response) =>
 
 /** Files under /assets/ have their content in their name, so a copy is never out of date. */
 async function cacheFirst(event) {
-  const cache = await caches.open(CACHE);
-  return (await cache.match(event.request, { ignoreVary: true })) ?? networkFirst(event);
+  // Any of our caches: the release before this one is still there for pages opened under it.
+  return (await caches.match(event.request, { ignoreVary: true })) ?? networkFirst(event);
 }
 
 async function networkFirst(event) {

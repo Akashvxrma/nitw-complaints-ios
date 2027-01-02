@@ -15,7 +15,7 @@ export async function getTurnstileToken(): Promise<string | undefined> {
   let widget: string | undefined;
   try {
     return await new Promise<string>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('Bot check timed out')), 30_000);
+      const timer = setTimeout(() => reject(new Error('The bot check did not finish. Check your connection and try again.')), 30_000);
       widget = turnstile.render(holder, {
         sitekey,
         theme: 'auto',

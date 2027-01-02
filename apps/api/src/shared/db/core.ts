@@ -74,6 +74,10 @@ export const issues = sqliteTable(
     index('issues_status_sla_idx').on(t.status, t.slaDueAt),
     index('issues_creator_idx').on(t.creatorUserId),
     index('issues_merged_idx').on(t.mergedIntoIssueId).where(sql`merged_into_issue_id IS NOT NULL`),
+    // Hot paths read open complaints only, so what was closed long ago costs nothing. A query must spell the status test
+    // as a literal (shared/db/issue-rows.ts `stillOpen`), or SQLite cannot use these.
+    index('issues_open_idx').on(t.hostelCode, t.createdAt).where(sql`status NOT IN ('Resolved', 'Archived')`),
+    index('issues_escalation_idx').on(t.slaDueAt).where(sql`status NOT IN ('Resolved', 'Archived') AND escalation_tier < 3`),
   ],
 );
 

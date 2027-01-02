@@ -19,6 +19,8 @@ export class ApiError extends Error {
     readonly detail?: string,
     /** The API's stable error code, e.g. ROOM_REQUIRED. */
     readonly code?: string,
+    /** Seconds until a 429 may be tried again, where the API says. */
+    readonly retryAfterS?: number,
   ) {
     super(messageForStatus(status));
     this.name = 'ApiError';
@@ -29,7 +31,8 @@ export class ApiError extends Error {
 export function userMessage(error: unknown): string {
   if (error instanceof ApiError) return error.detail ?? error.message;
   // fetch rejects with a TypeError whose wording differs by browser ("Failed to fetch", "Load failed").
-  if (error instanceof TypeError) return 'Could not reach the server. Check your connection and try again.';
+  // A request that ran out of time is the same thing to the person waiting.
+  if (error instanceof TypeError || (error instanceof DOMException && error.name === 'TimeoutError')) return 'Could not reach the server. Check your connection and try again.';
   return error instanceof Error ? error.message : 'Something went wrong.';
 }
 
@@ -45,5 +48,6 @@ export async function toApiError(res: { status: number; json: () => Promise<unkn
   const body = await res.json().catch(() => null);
   const parsed = errorResponseSchema.safeParse(body);
   const detail = res.status < 500 ? parsed.data?.error.message : undefined;
-  return new ApiError(res.status, parsed.data?.error.request_id, detail, parsed.data?.error.code);
+  const wait = (parsed.data?.error.details as { retryAfterS?: unknown } | null | undefined)?.retryAfterS;
+  return new ApiError(res.status, parsed.data?.error.request_id, detail, parsed.data?.error.code, typeof wait === 'number' ? wait : undefined);
 }

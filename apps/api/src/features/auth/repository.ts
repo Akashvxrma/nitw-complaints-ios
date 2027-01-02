@@ -63,3 +63,15 @@ export async function revokeSession(db: D1Database, id: string) {
     .set({ revokedAt: new Date() })
     .where(and(eq(authSessions.id, id), isNull(authSessions.revokedAt)));
 }
+
+/**
+ * Past its expiry a session is refused whatever its state, so reuse detection no longer needs it. Revoked ones stay until
+ * then. One bounded statement a day: a backlog goes over the following days.
+ */
+export async function purgeExpiredSessions(db: D1Database, now = Date.now(), limit = 5000): Promise<number> {
+  const { meta } = await db
+    .prepare('DELETE FROM auth_sessions WHERE id IN (SELECT id FROM auth_sessions WHERE expires_at <= ? LIMIT ?)')
+    .bind(now, limit)
+    .run();
+  return meta.changes;
+}

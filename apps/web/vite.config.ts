@@ -2,11 +2,12 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 import { dracoAssets } from './build/draco-assets.ts';
 import { mediapipeAssets } from './build/mediapipe-assets.ts';
+import { requiredEnv } from './build/required-env.ts';
 import { securityHeadersPlugin } from './build/security-headers.ts';
 import { serviceWorker } from './build/service-worker.ts';
 
 export default defineConfig({
-  plugins: [react(), serviceWorker(), mediapipeAssets(), dracoAssets(), securityHeadersPlugin()],
+  plugins: [requiredEnv(), react(), serviceWorker(), mediapipeAssets(), dracoAssets(), securityHeadersPlugin()],
   server: { port: 5173, strictPort: true },
   worker: { format: 'es' },
   build: {

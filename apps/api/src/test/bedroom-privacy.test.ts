@@ -163,6 +163,8 @@ describe('maskRoom', () => {
     [k18, 'next to a6 18 and B917', 'next to [room] and [room]'],
     [k18, 'Room no. 17 is dark', '[room] is dark'],
     [mega, '3306 has no light', '[room] has no light'],
+    [k18, 'In A 617, A/6/17, A 6 17 or just 617 and 6-17', 'In [room], [room], [room] or just [room] and [room]'],
+    [k18, 'A 200 litre tank, 1617 rupees, 6 17', 'A 200 litre tank, 1617 rupees, 6 17'],
     [k18, 'Call me at 5 pm, 2 fans, 60 W', 'Call me at 5 pm, 2 fans, 60 W'],
     [mega, 'Two of 4 tube lights', 'Two of 4 tube lights'],
   ])('%o: %s', (place, input, output) => {

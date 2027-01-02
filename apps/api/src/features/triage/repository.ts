@@ -1,8 +1,8 @@
 import type { D1Database, D1PreparedStatement } from '@cloudflare/workers-types';
 import type { Category, HostelCode, TriageQuery } from '@complaints/shared';
-import { and, eq, inArray, notInArray } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
-import { complaintPlace, visible } from '../../shared/db/issue-rows';
+import { complaintPlace, stillOpen, visible } from '../../shared/db/issue-rows';
 import { issues, placeOverrides, places } from '../../shared/db/schema';
 import { insertWhere, rowExists, type Condition, type HistoryRow } from '../../shared/db/guarded';
 import { notifyStatement } from '../../shared/db/notify';
@@ -12,7 +12,17 @@ export type Scope = { hostels: HostelCode[]; categories: string[] | null };
 
 export function findQueue(db: D1Database, scope: Scope, filter: TriageQuery) {
   return drizzle(db)
-    .select({ issue: issues, place: complaintPlace })
+    // Only what the queue shows: every open complaint in scope is read, and long descriptions would cost CPU for nothing.
+    .select({
+      issue: {
+        publicId: issues.publicId, title: issues.title, category: issues.category, severity: issues.severity, status: issues.status,
+        spotNote: issues.spotNote, upvoteCount: issues.upvoteCount, createdAt: issues.createdAt, updatedAt: issues.updatedAt,
+        resolvedAt: issues.resolvedAt, externalTicketRef: issues.externalTicketRef, waitingPartsEta: issues.waitingPartsEta,
+        chronicReopen: issues.chronicReopen, escalationTier: issues.escalationTier, slaStartedAt: issues.slaStartedAt,
+        slaDueAt: issues.slaDueAt, slaPausedUntil: issues.slaPausedUntil,
+      },
+      place: complaintPlace,
+    })
     .from(issues)
     .innerJoin(places, eq(issues.placeId, places.id))
     .leftJoin(placeOverrides, eq(placeOverrides.placeId, places.id))
@@ -21,7 +31,7 @@ export function findQueue(db: D1Database, scope: Scope, filter: TriageQuery) {
         visible,
         inArray(issues.hostelCode, scope.hostels),
         scope.categories ? inArray(issues.category, scope.categories as Category[]) : undefined,
-        filter.status ? eq(issues.status, filter.status) : notInArray(issues.status, ['Resolved', 'Archived']),
+        filter.status ? eq(issues.status, filter.status) : stillOpen,
         filter.category ? eq(issues.category, filter.category) : undefined,
         filter.hostel ? eq(issues.hostelCode, filter.hostel) : undefined,
         filter.block ? eq(issues.block, filter.block) : undefined,

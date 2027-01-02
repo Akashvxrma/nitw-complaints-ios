@@ -64,6 +64,8 @@ export function RegisterPage() {
       },
       onError: (error) => {
         if (error instanceof ApiError && error.code === 'ROOM_CHANGE_USED') sessionStore.update({ movedOut: true });
+        // Perhaps registered a moment ago on another device: the session then brings the room, and this page says so.
+        if (error instanceof ApiError && error.code === 'CONFLICT') void refreshSession().catch(() => undefined);
         // The bed is gone, so the choice is too.
         if (error instanceof ApiError && error.code === 'ROOM_FULL') {
           setChoice({ ...choice, placeId: null });

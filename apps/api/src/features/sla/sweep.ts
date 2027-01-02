@@ -8,8 +8,10 @@ import { deliverOfficeAlerts } from '../notifications/office-delivery';
 import { notificationSender } from '../notifications/sender';
 import { applyEscalation, findOwedEscalation, type Overdue } from './repository';
 
-/** About 10 queries each at most, so a full run stays well inside D1's 1,000 per invocation on Workers Paid. The rest wait 15 minutes. */
-const MAX_PER_RUN = 50;
+/** A run has 10 ms of CPU on the free plan. The rest wait 15 minutes: 960 complaints a day. */
+export const MAX_PER_RUN = 10;
+/** Room to step over complaints that keep failing, so they cannot block the ones behind them. */
+const CANDIDATES = 3 * MAX_PER_RUN;
 const TIERS = [2, 3] as const;
 
 const owedTiers = (issue: Overdue, now: number) => {
@@ -44,9 +46,12 @@ async function escalate(config: Config, issue: Overdue, now: number, channel: st
 
 export async function runSlaSweep(config: Config, now = Date.now(), sender = notificationSender(config)) {
   let escalated = 0;
-  for (const issue of await findOwedEscalation(config.DB, now, MAX_PER_RUN)) {
+  let done = 0;
+  for (const issue of await findOwedEscalation(config.DB, now, CANDIDATES)) {
+    if (done === MAX_PER_RUN) break;
     try {
       escalated += await escalate(config, issue, now, sender.channel);
+      done++;
     } catch (error) {
       // One complaint that cannot be escalated must not hold up the ones behind it.
       logger.error('escalation failed; will retry', { issue: issue.public_id, error: String(error) });

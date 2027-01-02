@@ -6,6 +6,7 @@ import { SplashScreen } from '@capacitor/splash-screen';
 import type { RouterHistory } from '@tanstack/react-router';
 import { linkPath } from './links';
 import { isNative } from './platform';
+import { announceUpdate } from './update';
 
 type Router = { history: Pick<RouterHistory, 'back' | 'push' | 'canGoBack' | 'location'> };
 
@@ -75,4 +76,5 @@ export function startShell(router: Router) {
   void App.addListener('backButton', () => onBack(router));
   void App.addListener('appUrlOpen', ({ url }) => openLink(router, url));
   void openLaunchLink(router);
+  void announceUpdate();
 }

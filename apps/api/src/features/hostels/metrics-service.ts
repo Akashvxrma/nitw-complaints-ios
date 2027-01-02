@@ -16,24 +16,37 @@ import { countResidents, findExportPage, type Cursor } from './repository';
 const WASHROOMS = 10;
 const MOST_WANTED = 5;
 
+function groupBy<K>(rows: MetricRow[], key: (r: MetricRow) => K): Map<K, MetricRow[]> {
+  const groups = new Map<K, MetricRow[]>();
+  for (const row of rows) {
+    const group = groups.get(key(row));
+    if (group) group.push(row);
+    else groups.set(key(row), [row]);
+  }
+  return groups;
+}
+
 export async function getMetrics(db: D1Database, user: Viewer, hostel: HostelCode, now = Date.now()): Promise<HostelMetrics> {
   requireHostel(user, hostel);
   const [rows, residents] = await Promise.all([findMetricRows(db, hostel), countResidents(db, hostel)]);
   const { parts, plans } = HOSTELS[hostel];
   const floors = [...new Set(plans.flatMap((p) => p.floors))].sort((a, b) => a - b);
-  const only = (keep: (r: MetricRow) => boolean) => rows.filter(keep);
-  const washrooms = new Map(only((r) => r.kind === 'WASHROOM').map((r) => [r.placeId, fullLabel(r)]));
+  // Grouped once: filtering every row again for each part would not fit 10 ms of CPU.
+  const blocks = groupBy(rows, (r) => r.block);
+  const levels = groupBy(rows, (r) => r.floor);
+  const categories = groupBy(rows, (r) => r.category);
+  const washrooms = groupBy(rows.filter((r) => r.kind === 'WASHROOM'), (r) => r.placeId);
   return {
     hostelCode: hostel,
     generatedAt: now,
     residents,
     scorecard: scorecard(rows, now),
     weekly: weeklySeries(rows, now),
-    byBlock: parts.map((p) => partScore(p.code, p.name, only((r) => r.block === p.code), now)),
-    byFloor: floors.map((f) => partScore(String(f), floorName(f), only((r) => r.floor === f), now)),
-    byCategory: CATEGORIES.map((c) => partScore(c, CATEGORY_LABELS[c], only((r) => r.category === c), now)).filter((p) => p.total > 0).sort(worstFirst),
-    washrooms: [...washrooms].map(([id, label]) => partScore(id, label, only((r) => r.placeId === id), now)).sort(worstFirst).slice(0, WASHROOMS),
-    mostWanted: only((r) => !isClosed(r.status))
+    byBlock: parts.map((p) => partScore(p.code, p.name, blocks.get(p.code) ?? [], now)),
+    byFloor: floors.map((f) => partScore(String(f), floorName(f), levels.get(f) ?? [], now)),
+    byCategory: CATEGORIES.map((c) => partScore(c, CATEGORY_LABELS[c], categories.get(c) ?? [], now)).filter((p) => p.total > 0).sort(worstFirst),
+    washrooms: [...washrooms].map(([id, own]) => partScore(id, fullLabel(own[0]!), own, now)).sort(worstFirst).slice(0, WASHROOMS),
+    mostWanted: rows.filter((r) => !isClosed(r.status))
       .sort((a, b) => b.upvotes - a.upvotes || a.createdAt.getTime() - b.createdAt.getTime())
       .slice(0, MOST_WANTED)
       .map(({ publicId, title, upvotes }) => ({ publicId, title, upvotes })),

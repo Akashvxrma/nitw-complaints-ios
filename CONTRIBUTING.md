@@ -22,7 +22,7 @@ VITE_API_URL=http://localhost:8787 pnpm dev
 ## Before a pull request
 
 ```bash
-pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm audit --prod
+pnpm typecheck && pnpm lint && pnpm test && VITE_API_URL= VITE_GOOGLE_CLIENT_ID=1-ci.apps.googleusercontent.com VITE_TURNSTILE_SITE_KEY=0xCI pnpm build && pnpm audit --prod
 ```
 
 Pull requests run these checks only. The iOS build runs after a merge to `main`, or from the Actions tab.

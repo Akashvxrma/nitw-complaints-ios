@@ -19,6 +19,10 @@ describe('static host security headers', () => {
     expect(directive(undefined, 'frame-ancestors')).toEqual(["'none'"]);
   });
 
+  it('blocks the usage figures MediaPipe sends to Google', () => {
+    expect(securityHeaders(undefined)['Content-Security-Policy']).not.toContain('googleapis.com');
+  });
+
   it('writes one rule for every path, one header per line', () => {
     const lines = headersFile(securityHeaders('https://api.civic.example')).trimEnd().split('\n');
     expect(lines[0]).toBe('/*');

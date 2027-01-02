@@ -1,8 +1,8 @@
 import type { D1Database } from '@cloudflare/workers-types';
 import type { FeedQuery, HostelCode } from '@complaints/shared';
-import { and, desc, eq, inArray, ne, notInArray, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, inArray, ne, sql, type SQL } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
-import { complaintPlace, visible } from '../../shared/db/issue-rows';
+import { complaintPlace, stillOpen, visible } from '../../shared/db/issue-rows';
 import { issues, placeOverrides, places, users } from '../../shared/db/schema';
 import type { FeedCursor } from './cursor';
 
@@ -11,7 +11,7 @@ const hot = (at: number) => sql`(${issues.upvoteCount} + CASE ${issues.severity}
   / pow(max(${at} - ${issues.createdAt}, 0) / 3600000.0 + 2, 1.4)`;
 
 const STATES: Record<FeedQuery['state'], SQL> = {
-  open: notInArray(issues.status, ['Resolved', 'Archived']),
+  open: stillOpen,
   fixed: eq(issues.status, 'Resolved'),
   all: ne(issues.status, 'Archived'),
 };

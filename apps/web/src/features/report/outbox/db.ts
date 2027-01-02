@@ -43,6 +43,9 @@ async function run<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) =>
 export const listDrafts = async (): Promise<Draft[]> =>
   ((await run('readonly', (s) => s.getAll())) as Draft[]).sort((a, b) => a.createdAt - b.createdAt);
 
+/** Undefined once it was sent or discarded, here or in another tab. */
+export const getDraft = async (draftId: string) => (await run('readonly', (s) => s.get(draftId))) as Draft | undefined;
+
 export const removeDraft = async (draftId: string): Promise<void> => void (await run('readwrite', (s) => s.delete(draftId)));
 
 export async function saveDraft(draft: Draft): Promise<void> {

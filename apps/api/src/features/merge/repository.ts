@@ -58,14 +58,20 @@ export async function applyMerge(db: D1Database, { sourceId, targetId, sourceHis
   return first?.meta.changes === 1;
 }
 
-/** Everyone who ever had a room in this hostel: only they can have voted there. Those living there now come first. */
-export async function findPossibleVoters(db: D1Database, hostelCode: string): Promise<string[]> {
+/**
+ * Everyone who ever had a room in this hostel: only they can have voted there. The likeliest come first (the named reporter
+ * and observers of this complaint, then those living there now), so the search, and its CPU time, usually ends early.
+ */
+export async function findPossibleVoters(db: D1Database, hostelCode: string, issueId: string): Promise<string[]> {
   const { results } = await db
     .prepare(
-      `SELECT a.user_id AS id, MAX(r.user_id IS NOT NULL) AS here FROM room_assignments a JOIN places p ON p.id = a.to_place_id AND p.hostel_code = ?
-       LEFT JOIN residences r ON r.user_id = a.user_id GROUP BY a.user_id ORDER BY here DESC`,
+      `SELECT a.user_id AS id, MAX(r.user_id IS NOT NULL) AS here,
+         a.user_id IN (SELECT creator_user_id FROM issues WHERE id = ?2 AND creator_user_id IS NOT NULL
+           UNION SELECT author_user_id FROM issue_reports WHERE issue_id = ?2 AND author_user_id IS NOT NULL) AS named
+       FROM room_assignments a JOIN places p ON p.id = a.to_place_id AND p.hostel_code = ?1
+       LEFT JOIN residences r ON r.user_id = a.user_id GROUP BY a.user_id ORDER BY named DESC, here DESC`,
     )
-    .bind(hostelCode)
+    .bind(hostelCode, issueId)
     .all<{ id: string }>();
   return results.map((r) => r.id);
 }
