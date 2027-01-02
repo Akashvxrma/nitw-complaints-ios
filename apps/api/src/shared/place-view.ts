@@ -28,12 +28,19 @@ const DOORS: Record<HostelCode, string> = { K18: '\\b[AB](?:[\\s-]?\\d-\\d{2}|-?
 const NAMED_ROOM = '\\b(?:room|rm)\\s*(?:no\\.?|number|num|#)?\\s*[:#-]?\\s*(?:[a-z][\\s-]?)?\\d[\\w-]*\\d\\b';
 export const MASKED_ROOM = '[room]';
 
+/** The reporter's own door, matched more widely than others': `B 820`, `B/8/20`, and without its block `820`, `8-20`. */
+function ownDoor(label: string): string {
+  const door = /^([A-Z])(\d)-(\d{2})$/i.exec(label);
+  if (door) return `(?:${door[1]}[\\s/_.-]*)?${door[2]}[/_.-]?${door[3]}|${door[1]}[\\s/_.-]*${door[2]}[\\s/_.-]*${door[3]}`;
+  return escapeRe(label).replace(/[-\s]+/g, '[\\s-]?');
+}
+
 /**
  * Free text on a bedroom complaint is shown to the whole hostel, and people type their door number into it. Every text
  * stored with such a complaint passes through here; staff still see the exact door from the place itself.
  */
 export function maskRoom(text: string, place: { hostelCode: HostelCode; kind: PlaceKind; label: string }): string {
   if (place.kind !== 'ROOM') return text;
-  const own = escapeRe(place.label).replace(/[-\s]+/g, '[\\s-]?');
-  return text.replace(new RegExp(`${NAMED_ROOM}|(?<![\\w-])${own}(?![\\w-])|${DOORS[place.hostelCode]}`, 'gi'), MASKED_ROOM);
+  const own = ownDoor(place.label);
+  return text.replace(new RegExp(`${NAMED_ROOM}|(?<![\\w-])(?:${own})(?![\\w-])|${DOORS[place.hostelCode]}`, 'gi'), MASKED_ROOM);
 }

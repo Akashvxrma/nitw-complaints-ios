@@ -38,7 +38,7 @@ describe('ResendNotificationSender', () => {
   });
 
   it('only mails verified contacts, never seeded placeholders', () => {
-    const contact = { id: 'c', tier: 1, roleTitle: 'JE', officeName: 'Estate', officerName: null, phone: null, whatsappEnabled: false };
+    const contact = { id: 'c', tier: 1, roleTitle: 'JE', officeName: 'Estate', officerName: null, phone: null, whatsappEnabled: false, listedAt: null };
     expect(mailable({ ...contact, email: 'placeholder.je@nitw.ac.in', verified: false })).toBeNull();
     expect(mailable({ ...contact, email: 'je@nitw.ac.in', verified: true })).toBe('je@nitw.ac.in');
     expect(mailable(undefined)).toBeNull();

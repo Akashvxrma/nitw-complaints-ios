@@ -1,7 +1,8 @@
 // One draft to the server: presign and upload each file, then file the issue.
 import type { CreatedIssue, UploadPhase } from '@complaints/shared';
-import { api, apiBaseUrl, authFetch } from '../../../lib/api-client';
+import { api, apiBaseUrl, authFetch, refreshSession } from '../../../lib/api-client';
 import { ApiError, toApiError } from '../../../lib/errors';
+import { sessionStore } from '../../../lib/session';
 import { watch } from '../../../lib/watchlist';
 import type { Draft, DraftFile } from './db';
 import { getTurnstileToken } from './turnstile';
@@ -31,9 +32,17 @@ export async function uploadFile(file: DraftFile, index: number, phase: UploadPh
   return storageKey;
 }
 
+/** Sending takes several requests and a bot check, and another tab can sign in as someone else in between. */
+function assertSender(draft: Draft) {
+  if (sessionStore.get().user?.id !== draft.userId) throw new ApiError(401);
+}
+
 export async function sendDraft(draft: Draft): Promise<CreatedIssue> {
+  // Written after a start without a network: find out who is here before anything is sent.
+  if (!sessionStore.get().user) await refreshSession();
   const media = [];
   for (const [index, file] of draft.files.entries()) {
+    assertSender(draft);
     media.push({ storageKey: await uploadFile(file, index), width: file.width, height: file.height });
   }
   const created = await fileIssue(draft, media);
@@ -49,6 +58,7 @@ export async function sendDraft(draft: Draft): Promise<CreatedIssue> {
 async function fileIssue(draft: Draft, media: { storageKey: string; width?: number; height?: number }[]): Promise<CreatedIssue> {
   const post = async () => {
     const turnstileToken = await getTurnstileToken(); // single-use, so one per request
+    assertSender(draft);
     const res = await api.api.issues.$post({ json: { ...draft.fields, draftId: draft.draftId, media, turnstileToken } }, { init: timeout() });
     if (!res.ok) throw await toApiError(res);
     return res;
@@ -82,5 +92,6 @@ export const isOffline = (error: unknown) =>
   error instanceof ApiError
     ? error.status >= 500
     : error instanceof TypeError || (error instanceof DOMException && NETWORK_ERRORS.includes(error.name));
+export const isSignedOut = (error: unknown) => error instanceof ApiError && error.status === 401;
 /** Worth keeping and trying again, as opposed to a draft the server will always refuse. */
-export const isRetryable = (error: unknown) => isOffline(error) || [401, 429].includes((error as ApiError).status);
+export const isRetryable = (error: unknown) => isOffline(error) || isSignedOut(error) || (error instanceof ApiError && error.status === 429);

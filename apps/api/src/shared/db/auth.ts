@@ -3,8 +3,8 @@ import { createdAt, id, timestamp } from './columns';
 import { users } from './users';
 
 /**
- * One row per sign-in (a refresh-token family). Rotation swaps the hash in place, so presenting
- * any earlier token for the row is reuse and revokes the whole family.
+ * One row per sign-in (a refresh-token family). Rotation swaps the hash in place, so presenting an earlier token is
+ * reuse and revokes the whole family, except the last one just after it was replaced (features/auth/service.ts).
  */
 export const authSessions = sqliteTable(
   'auth_sessions',
@@ -14,6 +14,7 @@ export const authSessions = sqliteTable(
       .notNull()
       .references(() => users.id),
     refreshTokenHash: text('refresh_token_hash').notNull(),
+    rotatedAt: timestamp('rotated_at'),
     expiresAt: timestamp('expires_at').notNull(),
     revokedAt: timestamp('revoked_at'),
     createdAt: createdAt(),

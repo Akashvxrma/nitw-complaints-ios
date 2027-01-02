@@ -3,6 +3,7 @@ import { HOSTELS } from '@complaints/shared/hostels';
 import { useQuery } from '@tanstack/react-query';
 import { Phone, Search, TriangleAlert, X } from 'lucide-react';
 import { useState } from 'react';
+import { isTrusted } from '../../components/ContactBadge';
 import { EmptyState } from '../../components/EmptyState';
 import { PageHeader } from '../../components/PageHeader';
 import { QueryState } from '../../components/QueryState';
@@ -15,7 +16,7 @@ import { DEPARTMENT_LABELS, DEPARTMENT_ORDER, matches } from './search';
 
 /** FR-23: instant search and department chips over the whole directory (it is a few dozen rows). */
 export function DirectoryPage() {
-  const directory = useQuery({ queryKey: ['directory'], queryFn: () => unwrap<Directory>(api.api.directory.$get()) });
+  const directory = useQuery({ queryKey: ['directory'], queryFn: () => unwrap<Directory>(api.api.directory.$get()), staleTime: 10 * 60_000 });
   const [q, setQ] = useState('');
   const [department, setDepartment] = useState<Department | null>(null);
   const [hostel, setHostel] = useState('');
@@ -52,7 +53,7 @@ export function DirectoryPage() {
 }
 
 function Contacts({ shown, filtered, clear }: { shown: DirectoryEntry[]; filtered: boolean; clear: () => void }) {
-  const unconfirmed = shown.filter((e) => !e.verified).length;
+  const unconfirmed = shown.filter((e) => !isTrusted(e) && e.department !== 'HELPLINES').length;
   return (
     <>
       <div className="dir-count">

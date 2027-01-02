@@ -4,8 +4,8 @@ import { and, count, desc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1';
 import { issueReports, issues, notifications, users } from '../../shared/db/schema';
 
-/** Alerts about a hostel this person can no longer read stay out of the inbox: titles are complaint text. */
-const inScope = (hostels: HostelCode[]) => or(isNull(notifications.issueId), inArray(issues.hostelCode, hostels));
+/** Alerts about a hostel this person can no longer read, or a complaint taken down, stay out of the inbox: titles are complaint text. */
+const inScope = (hostels: HostelCode[]) => or(isNull(notifications.issueId), and(inArray(issues.hostelCode, hostels), ne(issues.moderationState, 'rejected')));
 
 export function listNotifications(db: D1Database, userId: string, hostels: HostelCode[], limit: number) {
   return drizzle(db)

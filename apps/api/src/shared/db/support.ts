@@ -58,7 +58,8 @@ export const evidenceMedia = sqliteTable(
   (t) => [
     index('evidence_media_issue_idx').on(t.issueId, t.phase),
     // Moderation takedown check on every evidence read.
-    index('evidence_media_key_idx').on(t.storageKey),
+    // Unique: a file belongs to one report, even when two are sent at once.
+    uniqueIndex('evidence_media_key_uq').on(t.storageKey),
   ],
 );
 
@@ -125,6 +126,8 @@ export const escalationContacts = sqliteTable(
     whatsappEnabled: bool('whatsapp_enabled').notNull().default(false),
     slaAckHours: integer('sla_ack_hours').notNull(),
     slaResolveHours: integer('sla_resolve_hours').notNull(),
+    /** When this was read on a public page of the institute. Shown as such, and never enough to send email. */
+    listedAt: timestamp('listed_at'),
     verifiedAt: timestamp('verified_at'),
     active: bool('active').notNull().default(true),
     /** Directory grouping for rows that are not escalation rungs (tier 0). NULL: derived from hostel and category. */
@@ -147,6 +150,22 @@ export const escalationLogs = sqliteTable(
   (t) => [index('escalation_logs_issue_idx').on(t.issueId)],
 );
 
+/** Email owed to an office; see shared/db/office-alerts.ts. */
+export const officeAlerts = sqliteTable(
+  'office_alerts',
+  {
+    id: id(),
+    contactId: text('contact_id').notNull().references(() => escalationContacts.id),
+    type: text('type', { enum: NOTIFICATION_TYPES }).notNull(),
+    title: text('title').notNull(),
+    body: text('body').notNull(),
+    createdAt: createdAt(),
+    claimedAt: timestamp('claimed_at'),
+    sentAt: timestamp('sent_at'),
+  },
+  (t) => [index('office_alerts_owed_idx').on(t.createdAt).where(sql`sent_at IS NULL`)],
+);
+
 export const notifications = sqliteTable(
   'notifications',
   {
@@ -163,6 +182,8 @@ export const notifications = sqliteTable(
   },
   (t) => [
     index('notifications_user_idx').on(t.userId, t.readAt),
-    index('notifications_pending_idx').on(t.userId).where(sql`dispatched_at IS NULL`),
+    index('notifications_inbox_idx').on(t.userId, t.createdAt),
+    // Delivery takes the oldest first, after every write and every 15 minutes.
+    index('notifications_pending_idx').on(t.createdAt).where(sql`dispatched_at IS NULL`),
   ],
 );

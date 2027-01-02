@@ -4,7 +4,7 @@ import { matches } from './search';
 
 const entry = {
   id: '1', tier: 2, roleTitle: 'Warden', officeName: 'Mega Warden Office', officerName: null, email: 'warden@nitw.ac.in', phone: '1800-180-5522',
-  verified: false, department: 'HOSTEL_OFFICE', hostelCode: 'MEGA', category: 'WATER_SUPPLY', slaAckHours: 4, slaResolveHours: 24, verifiedAt: null,
+  verified: false, department: 'HOSTEL_OFFICE', hostelCode: 'MEGA', category: 'WATER_SUPPLY', slaAckHours: 4, slaResolveHours: 24, verifiedAt: null, listedAt: null,
 } as DirectoryEntry;
 
 describe('directory search', () => {

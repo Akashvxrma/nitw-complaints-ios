@@ -1,0 +1,6 @@
+# Everything behind the sign-in is private to the hostels.
+User-agent: *
+Allow: /auth$
+Allow: /help$
+Allow: /privacy$
+Disallow: /

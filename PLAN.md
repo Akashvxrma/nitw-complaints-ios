@@ -15,6 +15,7 @@ The web client runs inside a native project, so the feed, reports, 3D building, 
 | `share.ts` | `shareLink`, `saveFile`: the native share sheet, used for links, QR tags and CSV |
 | `google.ts` | `nativeGoogleIdToken()`: the native Google sign-in |
 | `shell.ts` | `startShell()`: Back button, incoming links, system bars, splash screen |
+| `update.ts` | `announceUpdate()`: says so at start when the website's `/app.json` asks for a newer version than this one |
 
 In a browser every one of these falls back to the original web behaviour.
 
@@ -38,5 +39,14 @@ Not checked, because it needs a real iPhone (step 5):
 - sending from the share sheet, saving a tag and the CSV
 - Google sign-in, which also needs the client ids
 
-Before real users: a hosted https API, Google client ids, the Apple Developer Program, and a bot check that works in an iPhone app
-(Turnstile does not).
+Before real users:
+
+- a bot check that works in an iPhone app. Turnstile runs on http(s) pages only and this app's page is `capacitor://localhost`, so until then
+  signing in and reporting do not work against a live API. The choice is Apple's App Attest, or the check on a page of the website
+- a hosted https API, Google client ids and the Apple Developer Program
+- the pass on a real iPhone above
+- for the App Store, a privacy policy address (`https://<website>/privacy`), an account the reviewer can sign in with, and an answer to
+  [guideline 1.2](https://developer.apple.com/app-store/review/guidelines/): the app does not filter text, and a writer who hid their name cannot be suspended
+
+Store checks the code already meets: deleting an account inside the app, a privacy page that opens signed out, and flagging, hiding and
+suspending for what people post.

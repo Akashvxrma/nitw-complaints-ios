@@ -1,10 +1,11 @@
 import { ANONYMOUS_AUTHOR } from '@complaints/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { getRouteApi, useNavigate } from '@tanstack/react-router';
+import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { Camera, CircleCheck, DoorClosed, EyeOff, LockKeyhole, Users } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { sessionStore, useSession } from '../../lib/session';
-import { invalidateUserData } from './api';
+import { draftOwner } from '../report/outbox';
+import { invalidateUserData, restoreSession } from './api';
 import { DevRoleSwitcher } from './DevRoleSwitcher';
 import { GoogleSignIn } from './GoogleSignIn';
 import { roleLabel, startPage } from './roles';
@@ -17,7 +18,9 @@ export function AuthPage() {
   const { redirect } = route.useSearch();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { user } = useSession();
+  const { user, ready } = useSession();
+  // This browser knows who was here and the server did not answer, so they may well be signed in still.
+  const unanswered = ready && !user && draftOwner() !== null;
   const [error, setError] = useState<string | null>(null);
 
   const onSignedIn = useCallback(() => {
@@ -45,7 +48,13 @@ export function AuthPage() {
             <button type="button" className="primary" onClick={() => void navigate({ href: redirect ?? startPage(user.role) })}>Continue</button>
           </div>
         )}
-        {redirect && !user && <p role="status" className="auth-status">{redirect.startsWith('/report') ? 'Sign in to send a report. You go straight back to it.' : 'Sign in to go on. You go straight back to where you were.'}</p>}
+        {unanswered && (
+          <div role="status" className="auth-status">
+            <p>The server could not be reached, so you may still be signed in. The app keeps trying.</p>
+            <button type="button" onClick={restoreSession}>Try again now</button>
+          </div>
+        )}
+        {redirect && !user && !unanswered && <p role="status" className="auth-status">{redirect.startsWith('/report') ? 'Sign in to send a report. You go straight back to it.' : 'Sign in to go on. You go straight back to where you were.'}</p>}
         <div className="auth-google-block">
           <h2>Sign in</h2>
           <GoogleSignIn onSignedIn={onSignedIn} onError={setError} />
@@ -64,6 +73,8 @@ export function AuthPage() {
             <li><DoorClosed size={20} /><span><strong>Your room number is not shown to other residents.</strong> They see only the floor.</span></li>
             <li><LockKeyhole size={20} /><span><strong>Your email address is not stored.</strong> Your account is recognised by a scrambled code made from it.</span></li>
           </ul>
+          <p>This is a student project, not an official NITW service.</p>
+          <p><Link to="/privacy">Privacy</Link> · <Link to="/help">Help</Link></p>
         </section>
       </div>
     </div>

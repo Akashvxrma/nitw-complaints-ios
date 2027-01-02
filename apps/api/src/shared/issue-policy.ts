@@ -1,5 +1,5 @@
 // Who may do what to a complaint they can already see (FR-12, FR-14, FR-16). Pure: shared by the detail view and every write.
-import { ConflictError, ForbiddenError, isClosed, RoomRequiredError, TRANSITIONS, type AppError, type IssueStatus } from '@complaints/shared';
+import { ConflictError, disputeOpen, ForbiddenError, isClosed, RoomRequiredError, TRANSITIONS, VERIFY, type AppError, type IssueStatus } from '@complaints/shared';
 import { inStaffScope, type Viewer } from './viewer';
 
 export type PolicyIssue = {
@@ -9,6 +9,7 @@ export type PolicyIssue = {
   creatorUserId: string | null;
   reporterHmac: string | null;
   resolvedByUserId: string | null;
+  resolvedAt: Date | null;
   mergedIntoIssueId: string | null;
 };
 
@@ -30,7 +31,9 @@ export function upvoteDenial(issue: PolicyIssue, user: Viewer): AppError | null 
   const denied = residentDenial(issue, user);
   if (denied) return denied;
   if (issue.mergedIntoIssueId) return new ConflictError('This issue was merged into another one');
-  if (issue.status === 'Resolved') return new ConflictError('It is marked resolved: use "Still broken" if it is not fixed');
+  if (issue.status === 'Resolved') {
+    return new ConflictError(disputeOpen(issue.resolvedAt?.getTime() ?? null) ? 'It is marked resolved: use "Still broken" if it is not fixed' : 'It is marked resolved: file a new report if it is broken again');
+  }
   return isClosed(issue.status) ? new ConflictError('This issue is archived') : null;
 }
 
@@ -47,3 +50,7 @@ export function verifyDenial(issue: PolicyIssue, user: Viewer): AppError | null 
   if (denied) return denied;
   return issue.status === 'Resolved' ? null : new ConflictError('Only a resolved issue can be verified');
 }
+
+/** After the window a new fault is a new report, so the vote is refused rather than counted for nothing. */
+export const disputeDenial = (issue: PolicyIssue, now: number): AppError | null =>
+  disputeOpen(issue.resolvedAt?.getTime() ?? null, now) ? null : new ConflictError(`It was marked fixed more than ${VERIFY.disputeWindowDays} days ago. File a new report instead.`);

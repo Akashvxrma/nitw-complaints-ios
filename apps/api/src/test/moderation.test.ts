@@ -33,6 +33,7 @@ describe('flagging', () => {
     expect(await again.text()).toContain('already flagged');
     expect((await detail(w, publicId, first.token)).viewer?.hasFlagged).toBe(true);
 
+    const earlier = (await detail(w, publicId, first.token)).evidence[0]!.url;
     await flagBy(publicId, 1);
     expect(await state(publicId)).toBe('published');
     const third = await flag(w, await w.student(), publicId, 'PRIVATE_SPACE');
@@ -40,6 +41,10 @@ describe('flagging', () => {
 
     const seen = await detail(w, publicId, first.token);
     expect(seen.moderationState).toBe('flagged');
+    // Withheld, not just covered up: no link, and one made earlier stops working.
+    expect(seen.evidence).toEqual([]);
+    expect((await call(w.env, null, 'GET', earlier)).status).toBe(404);
+    expect((await detail(w, publicId, w.admin.token)).evidence).toHaveLength(1);
     expect(seen.history.at(-1)).toMatchObject({ eventType: 'MODERATED', actorLabel: 'Resident flags' });
     // The complaint itself stays in the feed.
     const feed = await (await call(w.env, first.token, 'GET', '/api/feed?sort=new')).text();

@@ -26,8 +26,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
         run: |
-          # Only builds of main: a pull request from a fork can upload an artifact with the same name.
-          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=ios-simulator-app&per_page=100" --jq '[.artifacts[] | select(.workflow_run.head_branch == "main" and .workflow_run.head_repository_id == .workflow_run.repository_id)][0].workflow_run.id')
+          # Only the build of the commit being released, made by a push to this repository and not by a fork.
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=ios-simulator-app&per_page=100" --jq '[.artifacts[] | select(.workflow_run.head_sha == "'"$GITHUB_SHA"'" and .workflow_run.head_repository_id == .workflow_run.repository_id)][0].workflow_run.id // empty')
+          test -n "$run" || { echo "::error::CI has no app for this commit. Run CI on it first."; exit 1; }
           gh run download "$run" --name ios-simulator-app --dir app
           mv app/HostelComplaints-simulator.zip .
           sha256sum HostelComplaints-simulator.zip

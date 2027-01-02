@@ -1,4 +1,4 @@
-import type { IssueDetail } from '@complaints/shared';
+import { disputeOpen, type IssueDetail } from '@complaints/shared';
 import { Link } from '@tanstack/react-router';
 import { Check, X } from 'lucide-react';
 import { UpvoteButton } from '../feed/UpvoteButton';
@@ -11,7 +11,7 @@ export function CommunityButtons({ issue, community: c }: { issue: IssueDetail; 
     return (
       <div className="verify-buttons" role="group" aria-label="Is it actually fixed?">
         <button type="button" className="primary" disabled={c.busy} onClick={c.confirmFix}><Check size={18} />Yes, it is fixed</button>
-        <button type="button" aria-expanded={c.form === 'dispute'} onClick={() => c.setForm(c.form === 'dispute' ? null : 'dispute')}><X size={18} />Still broken</button>
+        {disputeOpen(issue.resolvedAt) && <button type="button" aria-expanded={c.form === 'dispute'} onClick={() => c.setForm(c.form === 'dispute' ? null : 'dispute')}><X size={18} />Still broken</button>}
       </div>
     );
   }

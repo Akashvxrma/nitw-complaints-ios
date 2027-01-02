@@ -3,7 +3,7 @@ import { ANONYMOUS_AUTHOR, ConflictError, ValidationError, VERIFY, type VerifyIn
 import type { Config } from '../../shared/config';
 import { isUniqueViolation, type HistoryRow } from '../../shared/db/guarded';
 import { issueVerifyHmac, reporterHmac } from '../../shared/escrow';
-import { isCreator, verifyDenial } from '../../shared/issue-policy';
+import { disputeDenial, isCreator, verifyDenial } from '../../shared/issue-policy';
 import { maskRoom } from '../../shared/place-view';
 import type { Viewer } from '../../shared/viewer';
 import { findDisplayName } from '../issues/create-repository';
@@ -16,29 +16,31 @@ const SYSTEM_ACTOR = 'Residents';
 export async function verifyFix(config: Config, user: Viewer, publicId: string, input: VerifyInput): Promise<VerifyResult> {
   const loaded = await loadIssue(config, publicId, user);
   const { issue } = loaded;
-  const denial = verifyDenial(issue, user);
+  const now = Date.now();
+  const broken = input.verdict === 'STILL_BROKEN';
+  const denial = verifyDenial(issue, user) ?? (broken ? disputeDenial(issue, now) : null);
   if (denial) throw denial;
 
   if (input.isPseudonymous && issue.placeKind === 'ROOM' && issue.placeId === user.home?.placeId) {
     throw new ValidationError('This is your own room, so a note here cannot be anonymous', [{ path: 'isPseudonymous', message: 'Not for your bedroom' }]);
   }
 
-  const now = Date.now();
   const cycle = issue.resolutionCycle;
   const system = (eventType: string, note: string, toStatus: HistoryRow['to_status'] = null): HistoryRow => ({
     id: crypto.randomUUID(), issue_id: issue.id, event_type: eventType, from_status: toStatus ? 'Resolved' : null, to_status: toStatus,
     note, actor_role: null, actor_label: SYSTEM_ACTOR, created_at: now,
   });
-  const anonymous = input.isPseudonymous;
+  const creator = isCreator(issue, user.id, await reporterHmac(user.id, config.ESCROW_ENCRYPTION_KEY));
+  // A name on this note would be the name behind an anonymous report.
+  const anonymous = input.isPseudonymous || (creator && issue.isPseudonymous);
   const label = anonymous ? ANONYMOUS_AUTHOR : ((await findDisplayName(config.DB, user.id)) ?? 'Hostel resident');
-  const broken = input.verdict === 'STILL_BROKEN';
   const reopen = broken ? await reopenAlerts(config, issue, now) : null;
 
   try {
     const applied = await applyVote(config.DB, {
       // The note lives only in issue_reports (pseudonymous when asked); the ballot keeps no comment.
       vote: { id: crypto.randomUUID(), issue_id: issue.id, resolution_cycle: cycle, voter_hmac: await issueVerifyHmac(user.id, issue.id, config.ESCROW_ENCRYPTION_KEY), verdict: input.verdict, comment: null, evidence_media_id: null, created_at: now },
-      isCreator: isCreator(issue, user.id, await reporterHmac(user.id, config.ESCROW_ENCRYPTION_KEY)),
+      isCreator: creator,
       verified: broken ? undefined : system('VERIFIED', `Verified Resolved by residents (cycle ${cycle})`),
       dispute: reopen
         ? {

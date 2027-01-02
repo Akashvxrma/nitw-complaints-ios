@@ -17,7 +17,7 @@ export async function loadViewer(db: D1Database, userId: string): Promise<Viewer
   const row = await db
     .prepare(
       `SELECT u.id, u.role, u.assigned_hostels, u.assigned_categories, u.is_suspended_until, r.place_id, p.hostel_code
-       FROM users u LEFT JOIN residences r ON r.user_id = u.id LEFT JOIN places p ON p.id = r.place_id WHERE u.id = ?`,
+       FROM users u LEFT JOIN residences r ON r.user_id = u.id LEFT JOIN places p ON p.id = r.place_id WHERE u.id = ? AND u.closed_at IS NULL`,
     )
     .bind(userId)
     .first<Row>();

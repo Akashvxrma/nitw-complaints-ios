@@ -12,7 +12,7 @@ beforeAll(async () => {
     id: 'issue-1', publicId: 'NITW-K18-000001', category: 'OTHER', title: 't', description: 'd',
     severity: 'low', hostelCode: 'K18', block: 'A', floor: 3, placeId: 'K18-A-03-W1', placeKind: 'WASHROOM',
   });
-  await orm.insert(statusHistory).values({ id: 'h1', issueId: 'issue-1', eventType: 'CREATED', actorLabel: 'a' });
+  await orm.insert(statusHistory).values([{ id: 'h1', issueId: 'issue-1', eventType: 'CREATED', actorLabel: 'a' }, { id: 'h2', issueId: 'issue-1', eventType: 'OBSERVED', actorLabel: 'b', actorRole: 'STUDENT' }]);
   await orm.insert(users).values({ id: 'u1', emailDomain: 'student.nitw.ac.in', emailHash: 'e1', displayName: 'U' });
   await orm.insert(moderationActions).values({ id: 'm1', issueId: 'issue-1', moderatorUserId: 'u1', action: 'restore' });
   await orm.insert(roleGrants).values({ id: 'g1', userId: 'u1', fromRole: 'STUDENT', toRole: 'STUDENT', assignedHostels: [], assignedCategories: [] });
@@ -43,5 +43,16 @@ describe.each([
     const before = await rows();
     await expect(test.db.prepare(statement).run()).rejects.toThrow(`${table} is append-only`);
     expect(await rows()).toEqual(before);
+  });
+});
+
+describe('the one change the history allows', () => {
+  it('takes a name out, and nothing else with it', async () => {
+    const run = (set: string) => test.db.prepare(`UPDATE status_history SET ${set} WHERE id = 'h2'`).run();
+    for (const set of ["actor_label = 'someone else'", "actor_label = 'Former resident', note = 'edited'", "actor_label = 'Former resident', actor_role = NULL", "actor_label = 'Former resident', created_at = 0"]) {
+      await expect(run(set), set).rejects.toThrow('status_history is append-only');
+    }
+    await run("actor_label = 'Former resident'");
+    expect(await test.db.prepare("SELECT actor_label FROM status_history WHERE id = 'h2'").first('actor_label')).toBe('Former resident');
   });
 });

@@ -67,6 +67,8 @@ export type LadderContact = {
   whatsappEnabled: boolean;
   /** False: a placeholder the institute has not confirmed. */
   verified: boolean;
+  /** When it was read on the institute's public site; null once an admin has saved it. */
+  listedAt: number | null;
 };
 
 export type TriageItem = {

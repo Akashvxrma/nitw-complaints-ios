@@ -2,6 +2,7 @@
 import { Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { CATEGORY_LABELS } from '@complaints/shared';
+import { InlineConfirm } from '../admin/InlineConfirm';
 import { suggestFor, type Outcome, type Suggested } from './ai/assist';
 import type { Form } from './form';
 import type { Media } from './media/capture';
@@ -38,9 +39,19 @@ function Result({ result }: { result: Suggested }) {
   );
 }
 
+const ASKED_KEY = 'hostel-ai-agreed';
+
 export function AiSuggest({ media, title, set }: Props) {
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+
+  const [agreed, setAgreed] = useState(() => window.localStorage.getItem(ASKED_KEY) === '1');
+
+  async function agree() {
+    window.localStorage.setItem(ASKED_KEY, '1');
+    setAgreed(true);
+    await ask();
+  }
 
   async function ask() {
     setBusy(true);
@@ -56,10 +67,15 @@ export function AiSuggest({ media, title, set }: Props) {
   if (outcome?.kind === 'suggestion') return <Result result={outcome.result} />;
   return (
     <div className="ai-assist">
-      <button type="button" className="soft" disabled={busy} onClick={() => void ask()}>
-        <Sparkles size={18} />{busy ? 'Looking at your photo…' : 'Suggest category and urgency'}
-      </button>
-      {outcome?.kind === 'note' ? <p className="hint" role="status">{outcome.text}</p> : <p className="hint">Optional. AI looks at a small copy of your blurred photo.</p>}
+      {agreed ? (
+        <button type="button" className="soft" disabled={busy} onClick={() => void ask()}>
+          <Sparkles size={18} />{busy ? 'Looking at your photo…' : 'Suggest category and urgency'}
+        </button>
+      ) : (
+        <InlineConfirm className="soft" label={<><Sparkles size={18} />Suggest category and urgency</>} confirm="Send it" onConfirm={agree}
+          question="This sends a small copy of your blurred photo to Google Gemini, an AI service outside NITW. Your name and room are not sent with it." />
+      )}
+      {outcome?.kind === 'note' ? <p className="hint" role="status">{outcome.text}</p> : <p className="hint">Optional. Google Gemini looks at a small copy of your blurred photo.</p>}
     </div>
   );
 }

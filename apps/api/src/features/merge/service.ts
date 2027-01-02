@@ -10,7 +10,7 @@ import { loadIssue, placeOf } from '../issues/load';
 import { findCounts } from '../observations/repository';
 import { applyMerge, findPossibleVoters, findVoterHmacs } from './repository';
 
-const HASH_BATCH = 200;
+const HASH_BATCH = 50;
 
 /**
  * A vote is keyed to its complaint, so moving it means finding who cast it: each possible voter's hash for the source is
@@ -19,7 +19,7 @@ const HASH_BATCH = 200;
 async function rekeyVotes(config: Config, hostelCode: string, sourceId: string, targetId: string) {
   const cast = await findVoterHmacs(config.DB, sourceId);
   const left = new Set(cast);
-  const voters = left.size ? await findPossibleVoters(config.DB, hostelCode) : [];
+  const voters = left.size ? await findPossibleVoters(config.DB, hostelCode, sourceId) : [];
   const voterHmacs: string[] = [];
   const hash = (userId: string, issueId: string) => issueUpvoteHmac(userId, issueId, config.ESCROW_ENCRYPTION_KEY);
   for (let i = 0; i < voters.length && left.size; i += HASH_BATCH) {
@@ -38,8 +38,15 @@ export async function mergeIssues(config: Config, user: Viewer, input: MergeInpu
   if (source.mergedIntoIssueId) throw new ConflictError(`${from} is already merged`);
   if (target.mergedIntoIssueId) throw new ConflictError(`${into} was itself merged; pick its canonical issue`);
   if (target.status === 'Archived' || target.moderationState === 'rejected') throw new ConflictError(`${into} is archived and cannot receive a merge`);
+  if (source.status === 'Archived') throw new ConflictError(`${from} is archived, so there is nothing to merge`);
   if (source.moderationState !== 'published') throw new ConflictError(`Review the flags on ${from} before merging it`);
   if (source.hostelCode !== target.hostelCode) throw new ConflictError('Only complaints of the same hostel can be merged');
+
+  // Names, notes and photos move with a merge, and a bedroom's page is read as being about that room. Several bedrooms with
+  // one shared fault still join a complaint about the shared place.
+  if (target.placeKind === 'ROOM' && source.placeId !== target.placeId) {
+    throw new ConflictError(`${into} is about a bedroom, so only complaints about the same room can be merged into it`);
+  }
 
   const note = maskRoom(maskRoom(input.note, placeOf(a)), placeOf(b));
   const now = Date.now();

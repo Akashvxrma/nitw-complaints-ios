@@ -5,6 +5,8 @@ import type { Config } from './config';
 import { subkey } from './escrow';
 
 export const MEDIA_URL_TTL_S = 15 * 60;
+/** Links made within one step are the same, so a reloaded page finds its pictures in the browser's cache. */
+const STEP_S = 5 * 60;
 const SKEW_S = 60;
 const enc = new TextEncoder();
 const b64url = (bytes: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -16,9 +18,9 @@ const message = (storageKey: string, viewerId: string, exp: number) => enc.encod
 
 export const evidencePath = (storageKey: string) => `/api/evidence/${storageKey}`;
 
-/** Expiry is floored to the minute so repeated reads return the same URL (browser cache hits). */
+/** Expiry is floored to the step, so a link lasts 10 to 15 minutes. */
 export async function mediaUrl(config: Config, viewerId: string, storageKey: string, now = Date.now()): Promise<string> {
-  const exp = Math.floor((now / 1000 + MEDIA_URL_TTL_S) / 60) * 60;
+  const exp = Math.floor((now / 1000 + MEDIA_URL_TTL_S) / STEP_S) * STEP_S;
   const sig = await crypto.subtle.sign('HMAC', await signingKey(config, 'sign'), message(storageKey, viewerId, exp));
   return `${evidencePath(storageKey)}?u=${viewerId}&exp=${exp}&sig=${b64url(sig)}`;
 }

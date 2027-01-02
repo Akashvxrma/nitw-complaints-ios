@@ -16,6 +16,9 @@ import { presignUpload, readEvidence, storeUpload } from './service';
 const uploadRule = { limit: 60, windowS: 3600 };
 const presignLimit = userLimit('presign', uploadRule);
 const putLimit = userLimit('upload', uploadRule);
+/** R2's free 10 GB is shared by everyone: one account must not be able to fill it in a day or two. */
+export const UPLOADS_PER_DAY = 60;
+const dailyPutLimit = userLimit('upload-day', { limit: UPLOADS_PER_DAY, windowS: 24 * 3600 });
 const tooLarge = () => {
   throw new ValidationError('File is too large');
 };
@@ -44,7 +47,7 @@ export const uploadRoutes = new Hono<AppEnv>()
     validator('json', (value) => parseInput(presignRequestSchema, value)),
     async (c) => c.json(await presignUpload(c.get('config'), c.get('user'), c.req.valid('json')), 200),
   )
-  .put('/api/uploads/object', requireAuth, putLimit, bodyLimit({ maxSize: MAX_VIDEO_BYTES, onError: tooLarge }), async (c) => {
+  .put('/api/uploads/object', requireAuth, putLimit, dailyPutLimit, bodyLimit({ maxSize: MAX_VIDEO_BYTES, onError: tooLarge }), async (c) => {
     const stored = await storeUpload(c.get('config'), c.get('user').id, c.req.header('X-Upload-Token'), await c.req.arrayBuffer());
     return c.json(stored, 201);
   })

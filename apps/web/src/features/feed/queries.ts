@@ -15,6 +15,9 @@ export function useFeed(hostel: HostelCode, search: FeedSearch) {
     getNextPageParam: (page) => page.nextCursor ?? undefined,
     placeholderData: keepPreviousData,
     staleTime: 30_000,
+    // Other people's reports and votes. Only while the first page is all there is: a longer list costs a request a page,
+    // and is refreshed on the next look instead.
+    refetchInterval: ({ state }) => (state.data && state.data.pages.length > 1 ? false : 2 * 60_000),
   });
 }
 
@@ -37,5 +40,7 @@ export function useUpvote(publicId: string) {
       writeVotes(client, publicId, (now) => toggled(now, !on));
       toast(`Your upvote was not saved. ${userMessage(error)}`, true);
     },
+    // "Following" in My room is the list of what was upvoted.
+    onSettled: () => void client.invalidateQueries({ queryKey: ['my-reports'] }),
   });
 }

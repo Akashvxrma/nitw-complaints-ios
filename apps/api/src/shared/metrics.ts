@@ -61,16 +61,19 @@ export function weekStart(ms: number): string {
   return new Date(local.getTime() - ((local.getUTCDay() + 6) % 7) * DAY_MS).toISOString().slice(0, 10);
 }
 
+/** The same Monday-to-Sunday IST weeks as a number, so no Date or string per row. Day 0 of the epoch was a Thursday. */
+const weekNumber = (ms: number) => Math.floor((Math.floor((ms + IST_MS) / DAY_MS) + 3) / 7);
+
 export function weeklySeries(rows: MetricRow[], now = Date.now()): WeekPoint[] {
-  const weeks = new Map<string, WeekPoint>();
+  const weeks = new Map<number, WeekPoint>();
   for (let back = PULSE_WEEKS - 1; back >= 0; back--) {
-    const key = weekStart(now - back * 7 * DAY_MS);
-    weeks.set(key, { weekStart: key, opened: 0, resolved: 0 });
+    const at = now - back * 7 * DAY_MS;
+    weeks.set(weekNumber(at), { weekStart: weekStart(at), opened: 0, resolved: 0 });
   }
   for (const row of rows) {
-    const opened = weeks.get(weekStart(row.createdAt.getTime()));
+    const opened = weeks.get(weekNumber(row.createdAt.getTime()));
     if (opened) opened.opened += 1;
-    const resolved = row.resolvedAt && weeks.get(weekStart(row.resolvedAt.getTime()));
+    const resolved = row.resolvedAt && weeks.get(weekNumber(row.resolvedAt.getTime()));
     if (resolved) resolved.resolved += 1;
   }
   return [...weeks.values()];

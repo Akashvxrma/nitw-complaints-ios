@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createAuthFetch, sessionStore, setSession } from './session';
+import { createAuthFetch, sessionStore, setSession, signOutPending } from './session';
 import { readWatchlist, watch } from './watchlist';
 
 const user = { id: 'u1', displayName: 'Dev', role: 'STUDENT' as const, assignedHostels: [], assignedCategories: [], residence: null };
@@ -61,6 +61,58 @@ describe('401 handling', () => {
     expect(sessionStore.get()).toMatchObject({ ready: true, user: null, authRequired: true });
   });
 
+  it.each([500, 503, 429])('stays signed in when the refresh answers %s', async (status) => {
+    setSession({ accessToken: 'expired', user });
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL) => json(String(input).endsWith('/refresh') ? status : 401));
+    await expect(createAuthFetch(BASE, fetchImpl).authFetch(`${BASE}/api/feed`)).rejects.toMatchObject({ status });
+    expect(sessionStore.get()).toMatchObject({ user, authRequired: false });
+  });
+
+  it('finishes a sign-out the server never heard of, instead of restoring the session', async () => {
+    const stored = new Map<string, string>();
+    vi.stubGlobal('window', { localStorage: { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => stored.set(k, v), removeItem: (k: string) => stored.delete(k) } });
+    signOutPending.set();
+    let online = false;
+    const fetchImpl = vi.fn<(input: RequestInfo | URL) => Promise<Response>>(async () => {
+      if (!online) throw new TypeError('Failed to fetch');
+      return json(200, { accessToken: 'fresh', user });
+    });
+    const { refresh } = createAuthFetch(BASE, fetchImpl);
+    await expect(refresh()).rejects.toThrow('Failed to fetch');
+    online = true;
+    await expect(refresh()).resolves.toBe(false);
+    expect(fetchImpl.mock.calls.map(([url]) => String(url))).toEqual([`${BASE}/api/auth/logout`, `${BASE}/api/auth/logout`]);
+    expect(sessionStore.get().user).toBeNull();
+    expect(signOutPending.get()).toBe(false);
+  });
+
+  it('never repeats a request in the name of someone who signed in meanwhile', async () => {
+    setSession({ accessToken: 'expired', user });
+    const other = { ...user, id: 'u2' };
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL) => (String(input).endsWith('/refresh') ? json(200, { accessToken: 'theirs', user: other }) : json(401)));
+    const { authFetch, refresh } = createAuthFetch(BASE, fetchImpl);
+    expect((await authFetch(`${BASE}/api/issues`, { method: 'POST' })).status).toBe(401);
+    expect(fetchImpl).toHaveBeenCalledTimes(2); // original + refresh
+    expect(sessionStore.get()).toMatchObject({ user: other, authRequired: false });
+
+    // The same while it waits for a refresh already on its way.
+    setSession({ accessToken: 'expired', user });
+    const refreshing = refresh();
+    await expect(authFetch(`${BASE}/api/issues`, { method: 'POST' })).rejects.toMatchObject({ status: 401 });
+    await refreshing;
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+  });
+
+  it('gives every request a time limit, and keeps the one it came with', async () => {
+    const fetchImpl = vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>(async () => json(200));
+    const { authFetch } = createAuthFetch(BASE, fetchImpl);
+    const { signal } = new AbortController();
+    await authFetch(`${BASE}/api/feed`);
+    await authFetch(`${BASE}/api/feed`, { signal });
+    expect(fetchImpl.mock.calls[0]?.[1]?.signal).toBeInstanceOf(AbortSignal);
+    expect(fetchImpl.mock.calls[1]?.[1]?.signal).toBe(signal);
+  });
+
   it('does not refresh on a 401 from an auth endpoint', async () => {
     const fetchImpl = vi.fn(async () => json(401));
     await createAuthFetch(BASE, fetchImpl).authFetch(`${BASE}/api/auth/google`, { method: 'POST' });
@@ -88,7 +140,7 @@ describe('anonymous watchlist (audit R16)', () => {
       if (!String(input).endsWith('/refresh')) return json(401);
       return status === 204 ? new Response(null, { status }) : json(status, { accessToken: 'fresh', user });
     });
-    await createAuthFetch(BASE, fetchImpl).authFetch(`${BASE}/api/my-reports`);
+    await createAuthFetch(BASE, fetchImpl).authFetch(`${BASE}/api/my-reports`).catch(() => undefined);
   };
 
   it.each([401, 204, 403])('is cleared when the expired session cannot be refreshed (%s)', async (status) => {

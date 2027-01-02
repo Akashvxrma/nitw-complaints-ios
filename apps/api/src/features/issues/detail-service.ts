@@ -7,7 +7,7 @@ import { findLadder, toPublicContact } from '../../shared/db/contacts';
 import { mediaUrl } from '../../shared/media-url';
 import { slaOf } from '../../shared/sla-view';
 import { placeView } from '../../shared/place-view';
-import type { Viewer } from '../../shared/viewer';
+import { runsHostel, type Viewer } from '../../shared/viewer';
 import { findVotes } from '../upvotes/repository';
 import * as repo from './detail-repository';
 import { loadIssue, placeOf, type LoadedIssue } from './load';
@@ -58,6 +58,8 @@ export async function getIssueDetail(config: Config, publicId: string, user: Vie
   ]);
   const ms = (d: Date | null) => d?.getTime() ?? null;
   const sla = slaOf(issue);
+  // Flagged pictures wait for review: only whoever reviews them may still see them.
+  const shown = issue.moderationState === 'published' || runsHostel(user, issue.hostelCode) ? evidence : [];
   return {
     publicId: issue.publicId, title: issue.title, description: issue.description, category: issue.category, severity: issue.severity,
     status: issue.status, place: placeView(user, placeOf(loaded)), spotNote: issue.spotNote,
@@ -69,7 +71,7 @@ export async function getIssueDetail(config: Config, publicId: string, user: Vie
     externalTicketRef: issue.externalTicketRef, waitingPartsEta: sla?.pausedUntil ? ms(issue.waitingPartsEta) : null, createdAt: issue.createdAt.getTime(), updatedAt: issue.updatedAt.getTime(),
     acknowledgedAt: ms(issue.acknowledgedAt), resolvedAt: ms(issue.resolvedAt), mergedIntoPublicId, moderationState: issue.moderationState,
     evidence: await Promise.all(
-      evidence.map(async (e) => ({ url: await mediaUrl(config, user.id, e.storageKey), phase: e.phase, mediaType: e.mediaType, width: e.width, height: e.height, createdAt: e.createdAt.getTime() })),
+      shown.map(async (e) => ({ url: await mediaUrl(config, user.id, e.storageKey), phase: e.phase, mediaType: e.mediaType, width: e.width, height: e.height, createdAt: e.createdAt.getTime() })),
     ),
     reports: reports.map((r) => ({ ...r, createdAt: r.createdAt.getTime() })),
     history: history.map((h) => ({ ...h, createdAt: h.createdAt.getTime() })),

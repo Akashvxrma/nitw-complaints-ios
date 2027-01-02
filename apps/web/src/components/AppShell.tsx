@@ -1,15 +1,15 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router';
 import { Camera, LogOut, Menu, Moon, Sun, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { invalidateUserData, signOut } from '../features/auth/api';
-import { gate } from '../features/auth/gate';
+import { signOut } from '../features/auth/api';
+import { gate, showsEarly } from '../features/auth/gate';
 import { roleLabel } from '../features/auth/roles';
 import { useInbox } from '../features/my-room/queries';
 import { draftOwner, useDrafts } from '../features/report/outbox';
 import { sessionStore, useSession } from '../lib/session';
 import { useTheme } from '../lib/theme';
 import { canReport, pagesFor, tabsFor } from './nav';
+import { usePageChange } from './page-change';
 import { TabBar } from './TabBar';
 import { Toasts } from './Toasts';
 
@@ -18,7 +18,6 @@ export function AppShell() {
   const { user, ready, authRequired } = useSession();
   const { pathname, href } = useLocation();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const queued = useDrafts().length;
   const unread = useInbox().data?.unread ?? 0;
   // The menu belongs to the page it was opened on, so any navigation closes it.
@@ -27,6 +26,7 @@ export function AppShell() {
   const header = useRef<HTMLElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const first = gate({ user, ready, offline: !user && draftOwner() !== null }, pathname);
+  const content = usePageChange(pathname);
 
   // Signed out (or a 401 that survived one refresh) goes to /auth and comes back; no room yet goes to /register.
   useEffect(() => {
@@ -53,7 +53,7 @@ export function AppShell() {
 
   const onSignOut = () => {
     setMenuAt(null);
-    void signOut().finally(() => void invalidateUserData(queryClient));
+    void signOut();
   };
   const pages = pagesFor(user);
   const tabs = tabsFor(user);
@@ -94,12 +94,13 @@ export function AppShell() {
               <p><strong>{user.displayName}</strong><br /><span className="hint">{user.residence ? `Room ${user.residence.roomLabel}` : roleLabel(user.role)}</span></p>
               <button type="button" onClick={onSignOut}><LogOut size={18} />Sign out</button>
             </div>
+            <p className="menu-legal"><Link to="/help">Help</Link> <Link to="/privacy">Privacy and your account</Link> <span className="hint">A student project, not an official NITW service.</span></p>
           </nav>
         )}
       </header>
-      <main id="content" tabIndex={-1} data-scroll-restoration-id="content">
+      <main ref={content} id="content" tabIndex={-1} data-scroll-restoration-id="content">
         {/* Nothing of the page behind a gate is drawn, so it asks the API for nothing either. */}
-        {first ? <p className="page-state" role="status">One moment…</p> : <Outlet />}
+        {first || (!ready && !showsEarly(pathname)) ? <p className="page-state" role="status">One moment…</p> : <Outlet />}
       </main>
       <Toasts />
       <TabBar user={user} queued={queued} unread={unread} />

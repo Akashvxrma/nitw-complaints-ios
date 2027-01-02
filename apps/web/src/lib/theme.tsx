@@ -20,6 +20,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const root = document.documentElement;
     root.dataset.theme = theme;
     root.style.colorScheme = theme;
+    // The phone's status bar follows the page, not the phone's own setting.
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg-surface').trim());
     // The clock and battery follow the app's theme, not the phone's.
     if (isNative) void SystemBars.setStyle({ style: theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light });
     if (Capacitor.isPluginAvailable('Backdrop')) void Backdrop.setColor({ color: CANVAS[theme] });

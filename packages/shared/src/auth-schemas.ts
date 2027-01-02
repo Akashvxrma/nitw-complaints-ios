@@ -4,6 +4,8 @@ import type { Residence } from './resident-schemas';
 
 export const ALLOWED_EMAIL_DOMAINS = ['student.nitw.ac.in', 'nitw.ac.in'] as const;
 export const ANONYMOUS_AUTHOR = 'Anonymous resident';
+/** Stands where the name of someone who deleted their account was. */
+export const FORMER_RESIDENT = 'Former resident';
 
 export const googleLoginSchema = z.strictObject({
   idToken: z.string().min(1).max(4096),

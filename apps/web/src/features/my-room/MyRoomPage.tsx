@@ -42,6 +42,7 @@ function Room({ home, canChange }: { home: Residence; canChange: boolean }) {
         <p className="hint">Since {since(home.since)}. Other residents never see this number.</p>
         <div className="actions"><Link to="/report" search={{ place: home.placeId }} className="button primary"><Camera size={18} />Report something in my room</Link></div>
         {canChange && <div className="room-change stack"><h2>If you move</h2><ChangeRoom home={home} open={moving} onOpen={setMoving} /></div>}
+        <p className="hint">Leaving NITW? You can <Link to="/privacy">delete your account</Link>.</p>
       </div>
     </section>
   );

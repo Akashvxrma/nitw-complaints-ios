@@ -74,7 +74,8 @@ and one `SELF_CHANGE` row per user for ever.
 - Lifecycle: `TRANSITIONS`. Resolving needs an AFTER photo (or a note where a photo cannot show it). Two residents verify, or two say
   "still broken" and it reopens.
 - Deadlines: `slaHours`. High severity 24 h, medium 48 h, low 7 days (14 for civil and furniture). Overdue ones escalate:
-  1 caretaker, 2 warden, 3 chief warden, 4 dean of student welfare.
+  1 hall assistant (caretaker), 2 warden at 100% of the time allowed, 3 chief warden at 150%. Tier 4, the dean of student welfare, is listed
+  for people to turn to; nothing is sent there automatically.
 - Metrics: open, overdue, median hours to acknowledge and fix, deadline met %, verified %, reopened %; by block, floor and category;
   worst washrooms; most wanted fixes. No median below `MIN_SAMPLE` closed complaints.
 
@@ -92,6 +93,10 @@ and one `SELF_CHANGE` row per user for ever.
 - Turnstile on sign-in and reports; D1 rate limits on every write; CORS allow-list, never `*`; strict CSP.
 - Never commit `.env*` or `.dev.vars` (examples excepted). Dev sign-in works only with `ENVIRONMENT=development` and `DEV_AUTH_BYPASS=true`.
 
+- Deleting an account removes the name, room, updates and sessions. The history table allows that one change, name to "Former resident", and
+  no other. The address hash stays a year, so the room rule and a suspension hold; signing in again opens the same account without a room.
+- Contacts are shown as listed by the institute until an admin confirms them. Only confirmed offices are ever emailed.
+
 ## App frame
 
 | Route | Who | What |
@@ -104,6 +109,8 @@ and one `SELF_CHANGE` row per user for ever.
 | `/metrics` | all with a hostel | How the hostel is doing |
 | `/my-room` | resident | Own room, change left or used, own complaints, notifications |
 | `/scan` | resident | QR on a washroom or cooler door -> `/report?place=<placeId>` |
+| `/directory` | everyone signed in | Contacts, helplines first |
+| `/privacy`, `/help` | open signed out | What is kept, deleting the account, help |
 | `/triage` | resolver and up | Work queue by priority |
 | `/admin` | warden, admin | Residents and room moves, room labels, flags, merges; admin also roles and contacts |
 

@@ -1,10 +1,18 @@
 {
   "name": "NITW Hostel Complaints",
   "short_name": "Hostel",
-  "description": "Report what is broken in 1.8K and Mega hostels, upvote it, and follow it until it is fixed.",
+  "description": "Report what is broken in 1.8K and Mega hostels, upvote it, and follow it until it is fixed. A student project, not an official NITW service.",
+  "id": "/",
   "start_url": "/",
+  "scope": "/",
+  "lang": "en",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#ffffff",
-  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
 }

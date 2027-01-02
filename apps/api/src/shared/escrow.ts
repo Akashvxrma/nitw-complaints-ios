@@ -41,7 +41,7 @@ export async function reporterHmac(userId: string, masterB64: string): Promise<s
  * A separate pseudonym per bookkeeping purpose, so rate-limit rows and upload tags
  * cannot be joined to issues.reporter_hmac to unmask a reporter.
  */
-export const scopedPseudonym = (scope: 'quota' | 'upload', userId: string, masterB64: string) => reporterHmac(`${scope}:${userId}`, masterB64);
+export const scopedPseudonym = (scope: 'quota' | 'upload' | 'refresh', userId: string, masterB64: string) => reporterHmac(`${scope}:${userId}`, masterB64);
 
 /**
  * issue_reports.reporter_hmac: one pseudonym per (issue, user). A single global HMAC on named rows would map

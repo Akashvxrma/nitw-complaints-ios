@@ -17,6 +17,8 @@ There is also an [Android app](https://github.com/Akashvxrma/nitw-complaints-and
 - **Report** a problem with a photo and its exact place. Faces the phone finds are blurred before the photo leaves it, and the sender checks the picture.
 - **Follow** it: everyone in the hostel sees what is broken, can upvote it, and sees how late the repair is.
 - **Look around** the hostel in 3D and open a floor to see its problems.
+- **Call** the right office: the institute's published hostel, security and health contacts, and the national helplines.
+- **Leave**: anyone can delete their account inside the app.
 - **Staff** get one queue, most urgent first. Late work goes up to the warden, then the chief warden.
 
 Ragging and harassment do not belong here. Those go to the anti-ragging committee and the Internal Complaints Committee.
@@ -91,9 +93,11 @@ Set these when building the web client, in the shell or in `apps/web/.env.local`
 | `VITE_API_URL` | Address of the API. Must be `https` unless `VITE_DEV_SIGN_IN` is `true` |
 | `VITE_GOOGLE_CLIENT_ID` | Google **web** client id. The API accepts only tokens made for this one |
 | `VITE_GOOGLE_IOS_CLIENT_ID` | Google iOS client id for `io.github.akashvxrma.nitwcomplaints` |
-| `VITE_TURNSTILE_SITE_KEY` | Cloudflare Turnstile site key. Leave it unset here (see the limits below) |
-| `VITE_PUBLIC_WEB_URL` | Address of the website, used in shared links and QR tags |
+| `VITE_TURNSTILE_SITE_KEY` | Cloudflare Turnstile site key. With it the app explains that signing in needs the website (see the limits below); without it the API refuses each attempt |
+| `VITE_PUBLIC_WEB_URL` | `https` address of the website, used in shared links, QR tags and the check for a newer version |
 | `VITE_DEV_SIGN_IN` | `true` shows the developer sign-in. Debug builds only. The API must allow it too |
+
+Without `VITE_DEV_SIGN_IN=true` the build stops with a list if the API, website, web client id or site key is missing or wrong.
 
 Google sign-in also needs the iOS client id reversed, in `apps/web/ios/App/Local.xcconfig`, which git ignores:
 
@@ -111,10 +115,13 @@ team, change it in Xcode and do not commit the change. Never commit certificates
 
 ## Known limits
 
+- iPhones cannot install an app from a website. Until this one is on TestFlight or the App Store, iPhone users open the website in Safari and
+  choose **Share → Add to Home Screen**.
 - There is no hosted API yet, so the app works only against one running on your Mac, in the simulator.
 - TestFlight and the App Store need the paid Apple Developer Program.
 - The Turnstile bot check does not run inside the iPhone app. Against an API that requires it, signing in and reporting will not work yet.
 - No build has been tested on a real iPhone. The camera, QR scanning, face blurring on a real photo and offline sending are unchecked.
+- The contacts come from public NITW pages ([sources](docs/contact-sources.md)). The offices have not confirmed them yet.
 - There has been no independent security review.
 - iPhone only, portrait only, iOS 16 or later.
 

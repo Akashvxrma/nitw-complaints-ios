@@ -10,12 +10,12 @@ export async function getTurnstileToken(): Promise<string | undefined> {
   if (!botCheckRuns()) throw new Error('This needs a bot check that cannot run in this app yet. Use the website for now.');
   await loadScript(TURNSTILE_SRC);
   const turnstile = window.turnstile;
-  if (!turnstile) return undefined;
+  if (!turnstile) throw new Error('The bot check did not load. Try again.');
   const holder = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'turnstile-float' }));
   let widget: string | undefined;
   try {
     return await new Promise<string>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('Bot check timed out')), 30_000);
+      const timer = setTimeout(() => reject(new Error('The bot check did not finish. Check your connection and try again.')), 30_000);
       widget = turnstile.render(holder, {
         sitekey,
         theme: 'auto',

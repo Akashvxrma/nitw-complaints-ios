@@ -11,7 +11,7 @@ const at = (who: SessionUser | null, path: string, rest = {}) => gate({ user: wh
 describe('gate', () => {
   it('sends a student without a room to /register from every page but the contacts', () => {
     for (const path of ['/', '/building', '/report', '/i/NITW-K18-ABC123', '/metrics', '/my-room', '/admin']) expect(at(user('STUDENT'), path), path).toBe('/register');
-    for (const path of ['/register', '/directory']) expect(at(user('STUDENT'), path), path).toBeNull();
+    for (const path of ['/register', '/directory', '/privacy', '/help']) expect(at(user('STUDENT'), path), path).toBeNull();
   });
   it('leaves residents and staff alone', () => {
     expect(at(user('STUDENT', home), '/')).toBeNull();
@@ -20,7 +20,7 @@ describe('gate', () => {
   it('asks for sign-in first, and decides nothing before the session is known', () => {
     expect(at(null, '/')).toBe('/auth');
     expect(at(null, '/register')).toBe('/auth');
-    expect(at(null, '/auth')).toBeNull();
+    for (const path of ['/auth', '/privacy', '/help']) expect(at(null, path), path).toBeNull();
     expect(at(null, '/', { ready: false })).toBeNull();
   });
   it('lets a known resident report and see drafts without a connection, and nothing else', () => {

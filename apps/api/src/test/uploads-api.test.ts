@@ -78,6 +78,12 @@ describe('metadata scrub', () => {
     expect(String.fromCharCode(...out)).not.toContain('GPS-SECRET');
   });
 
+  it('cuts off whatever a phone appended after the JPEG', () => {
+    const picture = [0xff, 0xd8, 0xff, 0xda, 0, 2, 9, 0xff, 0, 7, 0xff, 0xd0, 8, 0xff, 0xd9];
+    const second = [0xff, 0xd8, 0xff, 0xe1, ...[...'GPS-SECRET'].map((c) => c.charCodeAt(0))];
+    expect([...scrubMetadata(new Uint8Array([...picture, ...second]), 'image/jpeg')]).toEqual(picture);
+  });
+
   it('blanks an MP4 location box nested in moov', () => {
     const box = (type: string, body: number[]) => [0, 0, 0, body.length + 8, ...[...type].map((c) => c.charCodeAt(0)), ...body];
     const secret = [...'+17.98+079.53/'].map((c) => c.charCodeAt(0));

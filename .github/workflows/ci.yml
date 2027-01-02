@@ -33,7 +33,11 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
+      # A website build without its public ids stops (build/required-env.ts). These only prove that it builds.
       - run: pnpm build
+        env:
+          VITE_GOOGLE_CLIENT_ID: 1-ci.apps.googleusercontent.com
+          VITE_TURNSTILE_SITE_KEY: 0xCI
       - run: pnpm audit --prod
       # macOS minutes cost ten times as much in a private repository, so a push that changes only documents skips the iOS build.
       - name: Decide whether to build for iOS
@@ -98,6 +102,17 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/build" \
             -clonedSourcePackagesDirPath "$HOME/spm" \
             ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO
+      # Unsigned: it proves that the optimised build for a real iPhone compiles.
+      - name: Build the release for an iPhone
+        run: |
+          xcodebuild build \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/release" \
+            -clonedSourcePackagesDirPath "$HOME/spm" \
             CODE_SIGNING_ALLOWED=NO
       - name: Check and zip the app
         run: |

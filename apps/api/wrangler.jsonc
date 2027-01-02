@@ -4,7 +4,9 @@
   "name": "nitw-complaints-api-local",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
-  // FR-24 SLA sweep, outbound notification retries and the 08:00 IST daily digest.
+  // Keeps the JSON logs (shared/logger.ts). Request logs stay off: evidence links in them name a user and grant access.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+  // FR-24 SLA sweep, outbound notification retries, and at 08:00 IST the daily digest and clearing out.
   "triggers": { "crons": ["*/15 * * * *"] },
   // Top level = LOCAL DEVELOPMENT ONLY (`wrangler dev`). Deploy only with `--env staging` or `--env production`:
   // wrangler does not inherit `vars` or bindings into an env, so those blocks below are complete on their own.

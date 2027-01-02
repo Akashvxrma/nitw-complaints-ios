@@ -22,8 +22,8 @@ export function useIssue(publicId: string) {
     },
     // 4xx (not found, sign-in needed) will not change by retrying.
     retry: (count, error) => !(error instanceof ApiError && error.status < 500) && count < 2,
-    // Signed media links live 15 minutes; refetch before they lapse.
-    refetchInterval: 10 * 60_000,
+    // Someone watching a report sees staff move it on. It also renews the media links, which live 15 minutes (lib/media).
+    refetchInterval: 60_000,
   });
 }
 
@@ -38,7 +38,7 @@ function useIssueAction<T>(publicId: string, run: (input: T) => Promise<Response
     },
     onSettled: () => {
       void client.invalidateQueries({ queryKey: ['issue', publicId] });
-      for (const key of ['feed', 'live', 'metrics']) void client.invalidateQueries({ queryKey: [key] });
+      for (const key of ['feed', 'live', 'metrics', 'my-reports', 'triage']) void client.invalidateQueries({ queryKey: [key] });
     },
   });
 }

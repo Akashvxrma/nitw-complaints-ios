@@ -12,6 +12,8 @@ export const users = sqliteTable('users', {
   assignedCategories: text('assigned_categories', { mode: 'json' }).$type<string[]>(),
   isSuspendedUntil: timestamp('is_suspended_until'),
   notificationFrequency: text('notification_frequency', { enum: NOTIFICATION_FREQUENCIES }).notNull().default('INSTANT'),
+  /** The person deleted the account. Only signing in again opens it, without its room. */
+  closedAt: timestamp('closed_at'),
   createdAt: createdAt(),
 });
 

@@ -6,17 +6,31 @@ const ascii = (b: Uint8Array, from: number, to: number) => String.fromCharCode(.
 const write = (b: Uint8Array, at: number, text: string) => [...text].forEach((ch, i) => (b[at + i] = ch.charCodeAt(0)));
 const u32 = (b: Uint8Array, at: number) => new DataView(b.buffer, b.byteOffset).getUint32(at);
 
-function jpeg(b: Uint8Array) {
-  for (let i = 2; i + 4 <= b.length && b[i] === 0xff; ) {
+/** Returns the picture up to its end marker: some phones append a second picture, with its own location, after it. */
+function jpeg(b: Uint8Array): Uint8Array {
+  for (let i = 2; i + 2 <= b.length && b[i] === 0xff; ) {
     const marker = b[i + 1]!;
-    if (marker === 0xda) return; // image data starts
+    if (marker === 0xff) {
+      i++; // a fill byte before the marker
+      continue;
+    }
+    if (marker === 0xd9) return b.subarray(0, i + 2);
+    if (i + 4 > b.length) return b;
     const length = (b[i + 2]! << 8) | b[i + 3]!;
     if (marker === 0xe1 || marker === 0xed) {
       b[i + 1] = 0xfe; // becomes an empty comment
       b.fill(0, i + 4, i + 2 + length);
     }
     i += 2 + length;
+    // Compressed data follows a scan header; in it ff is always followed by 00 or a restart marker.
+    // Jump from one ff to the next: this pass over megabytes is most of an upload's CPU time.
+    if (marker === 0xda) {
+      let at = b.indexOf(0xff, i);
+      while (at >= 0 && (b[at + 1] === 0 || (b[at + 1]! >= 0xd0 && b[at + 1]! <= 0xd7))) at = b.indexOf(0xff, at + 1);
+      i = at < 0 ? b.length : at;
+    }
   }
+  return b;
 }
 
 function webp(b: Uint8Array) {
@@ -59,14 +73,14 @@ function mp4(b: Uint8Array, from = 0, to = b.length) {
     if (type === 'udta' || type === 'meta' || type === 'uuid') {
       write(b, i + 4, 'free');
       b.fill(0, i + header, i + size);
-    } else if (type === 'moov' || type === 'trak' || type === 'mdia') mp4(b, i + header, i + size);
+    } else if (['moov', 'trak', 'mdia', 'moof', 'traf'].includes(type)) mp4(b, i + header, i + size);
     i += size;
   }
 }
 
 export function scrubMetadata(bytes: Uint8Array, type: MediaType): Uint8Array {
   if (type === 'image/png') return png(bytes);
-  if (type === 'image/jpeg') jpeg(bytes);
+  if (type === 'image/jpeg') return jpeg(bytes);
   if (type === 'image/webp') webp(bytes);
   if (type === 'video/mp4') mp4(bytes);
   return bytes;

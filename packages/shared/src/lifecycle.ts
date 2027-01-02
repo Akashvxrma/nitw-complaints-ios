@@ -36,6 +36,8 @@ export const VERIFY = {
   chronicAt: 3,
   reopenSlaHours: 24,
 } as const;
+/** "Still broken" counts for a week after a repair. */
+export const disputeOpen = (resolvedAt: number | null, now = Date.now()) => resolvedAt !== null && now <= resolvedAt + VERIFY.disputeWindowDays * 24 * 3600_000;
 /** NFR-04: added details per user per hour. */
 export const OBSERVE_LIMIT = { limit: 30, windowS: 3600 } as const;
 

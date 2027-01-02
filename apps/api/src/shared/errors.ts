@@ -1,7 +1,7 @@
 import type { Context } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { AppError, NotFoundError, type ErrorResponse } from '@complaints/shared';
-import { logger } from './logger';
+import { loggedPath, logger } from './logger';
 import type { AppEnv } from './types';
 
 function envelope(c: Context<AppEnv>, code: string, message: string, details?: unknown): ErrorResponse {
@@ -13,7 +13,7 @@ export function onError(err: Error, c: Context<AppEnv>) {
   const status = known ? err.status : 500;
   logger.error(err.message, {
     request_id: c.get('requestId'),
-    path: c.req.path,
+    path: loggedPath(c.req.path),
     status,
     error: err.name,
     stack: status >= 500 ? err.stack : undefined,

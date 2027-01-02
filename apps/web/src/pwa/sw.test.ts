@@ -8,7 +8,7 @@ const request = { method: 'GET', mode: 'no-cors', url: 'https://app.test/models/
 function respond(network: Promise<unknown>, cached: unknown, put = vi.fn(async () => {}), req: unknown = request) {
   const handlers: Record<string, Handler> = {};
   const self = { location: { origin: 'https://app.test' }, addEventListener: (type: string, h: Handler) => (handlers[type] = h) };
-  const caches = { open: async () => ({ match: async () => cached, put }) };
+  const caches = { open: async () => ({ match: async () => cached, put }), match: async () => cached };
   new Function('self', 'caches', 'fetch', source)(self, caches, () => network);
   let answer: Promise<unknown> = Promise.resolve('not handled');
   handlers.fetch?.({ request: req, respondWith: (r) => (answer = r), waitUntil: (r) => void background.push(r) });
@@ -24,6 +24,47 @@ beforeEach(() => {
   background.length = 0;
 });
 afterEach(() => vi.useRealTimers());
+
+/** Runs install or activate against named caches, and returns what they hold afterwards. */
+async function lifecycle(type: 'install' | 'activate', stores: Record<string, string[]>, answer: (path: string) => unknown = () => fresh) {
+  const handlers: Record<string, (event: { waitUntil: (r: Promise<unknown>) => void }) => void> = {};
+  const self = { location: { origin: 'https://app.test' }, skipWaiting: vi.fn(), clients: { claim: vi.fn() }, addEventListener: (name: string, h: never) => (handlers[name] = h) };
+  const caches = {
+    keys: async () => Object.keys(stores),
+    delete: async (name: string) => delete stores[name],
+    open: async (name: string) => ({
+      put: async (path: string) => void (stores[name] ??= []).push(path),
+      keys: async () => stores[name]!.map((path) => ({ url: `https://app.test${path}` })),
+      delete: async ({ url }: { url: string }) => void (stores[name] = stores[name]!.filter((path) => !url.endsWith(path))),
+    }),
+  };
+  const built = source.replace('__VERSION__', 'new').replace("['__PRECACHE__']", JSON.stringify(['/', '/assets/a.js']));
+  new Function('self', 'caches', 'fetch', built)(self, caches, async (path: string) => answer(path));
+  let done: Promise<unknown> = Promise.resolve();
+  handlers[type]!({ waitUntil: (r) => (done = r) });
+  await done;
+  return { stores, self };
+}
+
+describe('service worker releases', () => {
+  const page = () => ({ ok: true, headers: new Headers({ 'Content-Type': 'text/html' }) });
+  const script = () => ({ ok: true, headers: new Headers({ 'Content-Type': 'text/javascript' }) });
+
+  it('keeps the whole app, and takes over at once', async () => {
+    const { stores, self } = await lifecycle('install', {}, (path) => (path === '/' ? page() : script()));
+    expect(stores['nitw-hostel-new']!.sort()).toEqual(['/', '/assets/a.js']);
+    expect(self.skipWaiting).toHaveBeenCalled();
+  });
+
+  it('does not install while a script still answers with the page', async () => {
+    await expect(lifecycle('install', {}, page)).rejects.toThrow('/assets/a.js');
+  });
+
+  it('keeps only the built files of the release before, for pages still open on it', async () => {
+    const { stores } = await lifecycle('activate', { 'nitw-hostel-1': ['/assets/x.js'], 'nitw-hostel-2': ['/', '/assets/y.js', '/models/k18.glb'], 'nitw-hostel-new': ['/'], other: ['/z'] });
+    expect(stores).toEqual({ 'nitw-hostel-2': ['/assets/y.js'], 'nitw-hostel-new': ['/'], other: ['/z'] });
+  });
+});
 
 describe('service worker fetch', () => {
   it('prefers the network', async () => {
@@ -72,6 +113,17 @@ describe('service worker fetch', () => {
     expect(put).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(2000);
     expect(put).toHaveBeenCalledWith(request, 'copy');
+  });
+
+  it('serves a built file from the cache without asking the network, and never keeps a page in its place', async () => {
+    const network = Promise.resolve(fresh);
+    const asset = { ...request, url: 'https://app.test/assets/index-abc123.js' };
+    await expect(respond(network, 'cached', undefined, asset)).resolves.toBe('cached');
+    const put = vi.fn(async () => {});
+    const page = reply({ headers: new Headers({ 'Content-Type': 'text/html' }) });
+    await respond(Promise.resolve(page), undefined, put, asset);
+    await Promise.all(background);
+    expect(put).not.toHaveBeenCalled();
   });
 
   it.each([

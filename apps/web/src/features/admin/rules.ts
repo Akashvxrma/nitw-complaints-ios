@@ -6,13 +6,15 @@ import { roleLabel } from '../auth/roles';
 export const ARCHIVE_WORDS: Record<ArchiveReason, string> = { DUPLICATE: 'duplicate', SPAM: 'spam', INVALID_LOCATION: 'wrong place', OBSOLETE: 'out of date' };
 export const FLAG_WORDS: Record<FlagReason, string> = { SPAM: 'spam', INAPPROPRIATE: 'inappropriate', PRIVATE_SPACE: 'shows a private space' };
 
-type Mergeable = Pick<IssueDetail, 'publicId' | 'status' | 'moderationState' | 'mergedIntoPublicId'>;
+type Mergeable = Pick<IssueDetail, 'publicId' | 'status' | 'moderationState' | 'mergedIntoPublicId' | 'place'>;
 
 /** Why these two cannot be merged, or null when they can. */
 export function mergeProblem(source: Mergeable, target: Mergeable): string | null {
   if (source.mergedIntoPublicId) return `${source.publicId} is already merged into ${source.mergedIntoPublicId}.`;
   if (target.mergedIntoPublicId) return `${target.publicId} was merged into ${target.mergedIntoPublicId}. Keep that one instead.`;
   if (target.status === 'Archived' || target.moderationState === 'rejected') return `${target.publicId} is archived, so nothing can be merged into it.`;
+  if (source.status === 'Archived') return `${source.publicId} is archived, so there is nothing to merge.`;
+  if (target.place.kind === 'ROOM' && source.place.placeId !== target.place.placeId) return `${target.publicId} is about a bedroom, so only reports about the same room can be merged into it.`;
   if (source.moderationState !== 'published') return `Review the flags on ${source.publicId} before merging it.`;
   return null;
 }

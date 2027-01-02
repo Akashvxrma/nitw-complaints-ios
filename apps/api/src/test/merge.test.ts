@@ -104,6 +104,24 @@ describe('refusals', () => {
     expect(rows.length).toBeGreaterThan(0);
   });
 
+  it('never carries one bedroom\'s names and photos to another, nor revives an archived report', async () => {
+    const [a, b] = [await w.student(), await w.student()];
+    const [mine, theirs] = [await fileIssue(w.env, a, { placeId: a.room }), await fileIssue(w.env, b, { placeId: b.room })];
+    const { publicId: shared } = await water(w);
+    for (const [from, into] of [[mine, theirs], [shared, theirs]] as const) {
+      const refused = await merge(w, w.admin.token, from, into);
+      expect(refused.status).toBe(409);
+      expect(await refused.text()).toContain('same room');
+    }
+    expect((await merge(w, w.admin.token, await fileIssue(w.env, a, { placeId: a.room }), mine)).status).toBe(200);
+
+    expect((await merge(w, w.admin.token, theirs, shared)).status).toBe(200); // one fault behind several rooms
+
+    const { publicId: closed } = await water(w);
+    await w.test.db.prepare("UPDATE issues SET status = 'Archived', archive_reason = 'OBSOLETE' WHERE public_id = ?").bind(closed).run();
+    expect((await merge(w, w.admin.token, closed, shared)).status).toBe(409);
+  });
+
   it('drops the merged issue from the feed', async () => {
     const source = await water(w);
     const target = await water(w);

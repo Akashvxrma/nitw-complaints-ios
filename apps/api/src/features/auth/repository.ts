@@ -7,11 +7,11 @@ import { authSessions, users } from '../../shared/db/schema';
 export type NewUser = typeof users.$inferInsert & { role: UserRole };
 type UserRow = typeof users.$inferSelect;
 
-/** Insert on first sign-in. Existing users keep their admin-assigned role and scope. */
+/** Insert on first sign-in. Existing users keep their admin-assigned role and scope; a closed account opens again. */
 export async function upsertUser(db: D1Database, user: NewUser, overwriteRole = false): Promise<UserRow> {
   const set = overwriteRole
-    ? { displayName: user.displayName, role: user.role, assignedHostels: user.assignedHostels, assignedCategories: user.assignedCategories }
-    : { displayName: user.displayName };
+    ? { displayName: user.displayName, role: user.role, assignedHostels: user.assignedHostels, assignedCategories: user.assignedCategories, closedAt: null }
+    : { displayName: user.displayName, closedAt: null };
   const [row] = await drizzle(db).insert(users).values(user).onConflictDoUpdate({ target: users.emailHash, set }).returning();
   if (!row) throw new Error('User upsert returned no row');
   return row;
@@ -44,7 +44,7 @@ export async function findSession(db: D1Database, id: string) {
 export async function rotateSession(db: D1Database, id: string, oldHash: string, newHash: string): Promise<boolean> {
   const rows = await drizzle(db)
     .update(authSessions)
-    .set({ refreshTokenHash: newHash })
+    .set({ refreshTokenHash: newHash, rotatedAt: new Date() })
     .where(
       and(
         eq(authSessions.id, id),
@@ -62,4 +62,16 @@ export async function revokeSession(db: D1Database, id: string) {
     .update(authSessions)
     .set({ revokedAt: new Date() })
     .where(and(eq(authSessions.id, id), isNull(authSessions.revokedAt)));
+}
+
+/**
+ * Past its expiry a session is refused whatever its state, so reuse detection no longer needs it. Revoked ones stay until
+ * then. One bounded statement a day: a backlog goes over the following days.
+ */
+export async function purgeExpiredSessions(db: D1Database, now = Date.now(), limit = 5000): Promise<number> {
+  const { meta } = await db
+    .prepare('DELETE FROM auth_sessions WHERE id IN (SELECT id FROM auth_sessions WHERE expires_at <= ? LIMIT ?)')
+    .bind(now, limit)
+    .run();
+  return meta.changes;
 }

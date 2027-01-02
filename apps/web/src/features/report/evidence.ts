@@ -23,9 +23,9 @@ async function render(media: Media, { hostel, place }: Where): Promise<Evidence[
   return out;
 }
 
-/** null while rendering. `active` is true on the details step, where the preview must match what is sent. */
-export function useEvidence(media: Media, where: Where | null, active: boolean): Evidence[] | null {
-  const [result, setResult] = useState<Evidence[] | null>(null);
+/** null while rendering, and 'failed' when the browser could not draw a picture. `active` is true on the details step, where the preview must match what is sent. */
+export function useEvidence(media: Media, where: Where | null, active: boolean): Evidence[] | 'failed' | null {
+  const [result, setResult] = useState<Evidence[] | 'failed' | null>(null);
   const hostel = where?.hostel;
   const place = where?.place;
 
@@ -37,7 +37,7 @@ export function useEvidence(media: Media, where: Where | null, active: boolean):
       urls = media.video ? [] : rendered.map((e) => e.url);
       if (live) setResult(rendered);
       else urls.forEach((u) => URL.revokeObjectURL(u));
-    });
+    }).catch(() => live && setResult('failed'));
     return () => {
       live = false;
       urls.forEach((u) => URL.revokeObjectURL(u));

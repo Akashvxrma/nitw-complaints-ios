@@ -2,7 +2,12 @@ import { lazy, Suspense, useEffect, useState, useSyncExternalStore, type ReactNo
 import type { CanvasProps } from './Canvas';
 
 // three.js is large: it is fetched after the page is usable, never with it.
-const Canvas = lazy(() => import('./Canvas').then((m) => ({ default: m.Canvas })));
+// Without a network, or after a release took the file away, the drawing stays, as it does without WebGL.
+const Canvas = lazy(() => import('./Canvas').then((m) => ({ default: m.Canvas }), () => ({ default: Missing })));
+function Missing({ onState }: CanvasProps): ReactNode {
+  useEffect(() => onState('failed'));
+  return null;
+}
 
 const KEY = 'hostel-view';
 const listeners = new Set<() => void>();

@@ -118,7 +118,7 @@ describe('POST /api/issues', () => {
     const escrow = await row<{ encrypted_user_id: string }>('SELECT * FROM reporter_identity_escrow WHERE reporter_hmac = ?', issue!.reporter_hmac);
     await expect(decryptIdentity(escrow!.encrypted_user_id, issue!.reporter_hmac, testSecrets.ESCROW_ENCRYPTION_KEY)).resolves.toBe(mate.user.id);
     // Bookkeeping rows use other pseudonyms, so they cannot be joined to the reporter.
-    expect(await row('SELECT key FROM rate_limit_hits WHERE instr(key, ?) > 0', issue!.reporter_hmac)).toBeNull();
+    expect(await row('SELECT key FROM rate_limit_counters WHERE instr(key, ?) > 0', issue!.reporter_hmac)).toBeNull();
     const history = await row<{ actor_label: string; actor_role: string | null }>('SELECT * FROM status_history WHERE issue_id = ?', issue!.id);
     expect(history).toMatchObject({ actor_label: ANONYMOUS_AUTHOR, actor_role: null });
 
@@ -138,8 +138,8 @@ describe('POST /api/issues', () => {
     const res = await file(busy.accessToken, report());
     expect(res.status).toBe(429);
     expect(await res.text()).toContain('RATE_LIMITED');
-    // The window slides: once the first hits are a day old, filing works again.
-    await test.db.prepare('UPDATE rate_limit_hits SET at = at - ?').bind(24 * 3600 * 1000).run();
+    // The next day has a counter of its own.
+    await test.db.prepare("DELETE FROM rate_limit_counters WHERE key LIKE 'issues:%'").run();
     expect((await file(busy.accessToken, report())).status).toBe(201);
   });
 });
